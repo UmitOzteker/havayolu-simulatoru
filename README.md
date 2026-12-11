@@ -7,6 +7,7 @@ Unity ile yapılmış bir havayolu yönetim oyunu.
 - 3D canlı havalimanı, büyüyen üsler ve inşaatlar
 - Pilot ve kabin ekibi, havada karar gerektiren olaylar
 - Kendi adın, logon ve uçak kaplaman
+- Motor, iniş, anons ve alarm sesleri
 
 ## Derleme
 
