@@ -53,7 +53,7 @@ public partial class Oyun : MonoBehaviour
         RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
         RenderSettings.fogStartDistance = 600; RenderSettings.fogEndDistance = 2600;
 
-        Ses.Kur(cam.gameObject);
+        Ses.Kur(cam.gameObject); Seslendirme.Kur(cam.gameObject);
         devamVar = !test && Sirket.Yukle();
         if (!devamVar) Sirket.S = null;
         Esle();
@@ -173,6 +173,8 @@ public partial class Oyun : MonoBehaviour
         KucukResimler();
         TrafikGuncelle();
         KonusmaGuncelle();
+        Seslendirme.Guncelle();
+        AnonsGuncelle();
         // düğme tıklamaları ve acil durum alarmı
         if (Input.GetMouseButtonUp(0) && suruklemeUi) Ses.Cal(Ses.Tik, .6f);
         if (karar != null && !karar.is_ && sonuc == null && Time.unscaledTime >= alarmZamani) { Ses.Cal(Ses.Alarm); alarmZamani = Time.unscaledTime + 5; }
@@ -184,7 +186,7 @@ public partial class Oyun : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F11)) Screen.fullScreen = !Screen.fullScreen;
     }
 
-    void OnApplicationQuit() { if (!baslangic) Sirket.Kaydet(); }
+    void OnApplicationQuit() { Seslendirme.Kapat(); if (!baslangic) Sirket.Kaydet(); }
 
     void Isik()
     {
@@ -245,7 +247,7 @@ public partial class Oyun : MonoBehaviour
         if (i == 0) { odak = new Vector3(0, 4, 14); yaw = 20; pitch = 24; uzaklik = 210; }
         if (i == 1) { odak = new Vector3(Havalimani.KapiX(2) - 6, 4, 36); yaw = 42; pitch = 17; uzaklik = 78; }
         if (i == 2) { odak = new Vector3(190, 6, Havalimani.PistZ + 10); yaw = -52; pitch = 10; uzaklik = 140; }
-        if (i == 3) { odak = new Vector3(0, 6, 160); yaw = 6; pitch = 46; uzaklik = 380; }
+        if (i == 3) { odak = new Vector3(0, 6, 90); yaw = 4; pitch = 52; uzaklik = 560; }
     }
 
     // test: bütün tipleri adlarıyla yan yana çizer
@@ -348,6 +350,16 @@ public partial class Oyun : MonoBehaviour
         OlayAc(o.Value.Item1, o.Value.Item2); Sorgula("kaptan"); Sorgula("kabin");
         yield return new WaitForSecondsRealtime(11); yield return Al("13_acil");
         KararVer(karar.sec[0]); yield return Al("13b_sonuc");
+        Debug.Log($"TEST konusma hazir={Seslendirme.Hazir} yok={Seslendirme.Yok} sesli={konusma.Count(r => r.ses != null && r.ses.klip)}/{konusma.Count} sure={konusma.Where(r => r.ses != null && r.ses.klip).Sum(r => r.ses.klip.length):0.0}sn");
+        sonuc = null; karar = null;
+        var kb = Sirket.Baglam(Sirket.Kararlar.First(k => k.id == "eng"), S.filo.First(p => p.rota != 0));
+        OlayAc(kb.Value.Item1, kb.Value.Item2); int kazaOnce = S.filo.Count; KazaYasandi(baglam);
+        yield return new WaitForSecondsRealtime(9); yield return Al("13c_kaza");
+        Debug.Log($"TEST kaza filo={kazaOnce}->{S.filo.Count} olasilik={Sirket.KazaOlasiligi(karar, 1, baglam.p):0.000}/{Sirket.KazaOlasiligi(karar, 0, baglam.p):0.000}");
+        sonuc = null; karar = null; kaza = false; bekleyen.Clear();
+        Gorunum(0); anonsAra = 0; AnonsYap(Ucak.hepsi.First(u => u.yabanci == null), Durum.Binis);
+        yield return new WaitForSecondsRealtime(3); yield return Al("14_anons");
+        Debug.Log($"TEST anons klip={(anonsIs?.klip ? anonsIs.klip.length.ToString("0.0") : "yok")}");
 
         for (int i = 0; i < 2; i++)
         {

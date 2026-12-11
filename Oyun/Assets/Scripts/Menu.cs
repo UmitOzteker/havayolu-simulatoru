@@ -204,6 +204,7 @@ public partial class Oyun
         SolMenu();
         AltDugmeler(W, H);
         if (panel != 2 && panel != 3) KalkisTablosu(W, H);
+        Altyazi(W, H);
         if (panel == 2) PazarPenceresi(W, H);
         else if (panel == 3) EkipPenceresi(W, H);
         else if (panel >= 0) SagPanel(W, H);
@@ -768,6 +769,12 @@ public partial class Oyun
         Kalin("Logo");
         OnizlemeCiz(370);
         LogoSecici(S.logo, S.logoDosya, (k, d) => { S.logo = k; S.logoDosya = d; Sirket.Kaydet(); Sirket.Yenile(); });
+        Kalin("Konuşmalar");
+        GUILayout.BeginHorizontal();
+        if (B("Sesli", 110, Seslendirme.Acik)) Seslendirme.Acik = true;
+        if (B("Kapalı", 110, !Seslendirme.Acik)) { Seslendirme.Acik = false; Seslendirme.Sustur(); }
+        GUILayout.EndHorizontal();
+        if (Seslendirme.Yok) Soluk("Bu bilgisayarda Türkçe Windows sesi bulunamadı.");
         Kalin("Ses");
         GUILayout.BeginHorizontal();
         for (int i = 0; i < 4; i++) if (B(Ses.SeviyeAdi[i], 90, Ses.Seviye == i)) { int k = i; Yap(() => { Ses.Seviye = k; Ses.Cal(Ses.Bildirim); }); }
