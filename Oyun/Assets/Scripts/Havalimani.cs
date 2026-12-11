@@ -41,7 +41,7 @@ public static class Havalimani
 
         Yapi.Kutu(kok, new Vector3(0, -1, 0), new Vector3(3000, 2, 3000), cim);
         Yapi.Kutu(kok, new Vector3(0, .02f, 27), new Vector3(KapiSayisi * KapiAralik + 110, .1f, 82), beton);       // apron
-        PistSayisi = Mathf.Clamp(1 + seviye[Kacinci("pist")], 1, 3);
+        PistSayisi = Mathf.Clamp(1 + seviye[Kacinci("pist")], 1, 5);
         Asama = AsamaBul(seviye);
         GateSeviye = seviye[Kacinci("gates")];
         UyduKapi = 4 * Mathf.Clamp(seviye[Kacinci("uydu")], 0, 2);
@@ -69,6 +69,8 @@ public static class Havalimani
             Yapi.Yazi(kok, new Vector3(325, .2f, pz), Quaternion.Euler(90, -90, 0), "27", 14, Color.white);
             Yapi.Yazi(kok, new Vector3(-325, .2f, pz), Quaternion.Euler(90, 90, 0), "09", 14, Color.white);
             Yapi.Yazi(kok, new Vector3(285, .2f, pz), Quaternion.Euler(90, -90, 0), (n + 1).ToString(), 10, Yapi.Hex("#ffd24a"));
+            for (float x = 380; x <= 560; x += 15)                                   // yaklaşma ışıkları
+                foreach (float yon in new[] { -1f, 1f }) Yapi.Kure(kok, new Vector3(yon * x, .4f, pz), .6f, PistLambaMat);
             for (float x = -375; x <= 375; x += 22)
                 foreach (float z in new[] { -18.5f, 18.5f }) Yapi.Kure(kok, new Vector3(x, .5f, pz + z), .8f, PistLambaMat);
         }
@@ -453,8 +455,8 @@ public static class Havalimani
         float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
         for (int i = 0; i < 380; i++)
         {
-            Vector3 p = new Vector3(R(-700, 700), 0, R(-760, 480));
-            if (Mathf.Abs(p.x) < 470 && p.z > PistZ - 130 && p.z < 210) continue;
+            Vector3 p = new Vector3(R(-700, 700), 0, R(-1000, 480));
+            if (Mathf.Abs(p.x) < 470 && p.z > PistKonum(PistSayisi - 1) - 130 && p.z < 210) continue;
             var g = Model(kok, "agac" + rnd.Next(3), p);
             g.localScale = Vector3.one * R(1, 2f);
             g.localRotation = Quaternion.Euler(0, R(0, 360), 0);

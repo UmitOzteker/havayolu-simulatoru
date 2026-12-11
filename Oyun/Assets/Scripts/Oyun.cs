@@ -360,6 +360,7 @@ public partial class Oyun : MonoBehaviour
             odak = new Vector3(0, 8, 70); yaw = 200; pitch = 26; uzaklik = 520; yield return Al("maks_2_kara_tarafi");
             odak = new Vector3(0, 5, -130); yaw = 160; pitch = 24; uzaklik = 600; yield return Al("maks_3_uydu");
             odak = new Vector3(60, 8, 60); yaw = 35; pitch = 16; uzaklik = 210; yield return Al("maks_4_terminal");
+            odak = new Vector3(0, 0, -300); yaw = 15; pitch = 48; uzaklik = 1000; yield return Al("maks_10_pistler");
             odak = new Vector3(-30, 8, 66); yaw = 8; pitch = 9; uzaklik = 230; yield return Al("maks_8_hava_cephe");
             odak = new Vector3(120, 10, 70); yaw = -35; pitch = 20; uzaklik = 150; yield return Al("maks_9_cephe_yakin");
             odak = new Vector3(215, 30, 190); yaw = 180; pitch = 6; uzaklik = 170; yield return Al("maks_6_kule");

@@ -21,7 +21,7 @@ public partial class Ucak : MonoBehaviour
     Light flas;
     GameObject flasTop;
 
-    public static readonly Ucak[] pistte = new Ucak[3];   // her pistte aynı anda tek uçak
+    public static readonly Ucak[] pistte = new Ucak[5];   // her pistte aynı anda tek uçak
     public int pist;
     public static int BosPist()
     {

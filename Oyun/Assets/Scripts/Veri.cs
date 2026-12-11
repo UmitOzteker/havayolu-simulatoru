@@ -148,7 +148,8 @@ public class Tesis
         T("sim", "Simülatör merkezi", "Ekip maliyeti %5 daha düşer, rötar azalır, itibar +2.", 11e6, 80),
         T("catering", "İkram mutfağı", "Bu üsse dokunan rotalarda ikram maliyeti %30 düşer.", 5e6, 50),
         T("hotel", "Havalimanı oteli", "Bu üsse dokunan rotalarda yolcu başına ek gelir.", 22e6, 150),
-        T("pist", "Yeni pist", "Her seviye bir pist ekler: aynı anda daha çok iniş kalkış, daha az rötar, daha fazla trafik.", 28e6, 100, 45e6, 140),
+        new Tesis { Kod = "pist", Ad = "Yeni pist", Aciklama = "Her seviye bir pist ekler (en çok 5): aynı anda daha çok iniş kalkış, daha az rötar, daha fazla trafik. Pistler gerçek İstanbul gibi yan yana dizilir.",
+            Fiyat = new[] { 28e6, 45e6, 80e6, 120e6 }, Gun = new[] { 100, 140, 180, 220 } },
         T("heli", "Helikopter hangarı", "Her seviye +2 helikopter yeri; helikopter işleri %10 daha çok öder.", 4e6, 45, 7e6, 60),
         T("uydu", "Uydu terminal", "Ana terminalin karşısında ikinci bir iskele: seviye başına +4 kapı. Yolcular yer altı tünelinden geçer.", 40e6, 130, 70e6, 180),
         T("uydu2", "İkinci uydu iskelesi", "Birinci uydunun da ötesinde, kendi taksi yolu olan ikinci iskele: seviye başına +4 kapı (önce uydu terminal gerekir). Pistler daha da uzağa kayar.", 60e6, 150, 95e6, 200) };

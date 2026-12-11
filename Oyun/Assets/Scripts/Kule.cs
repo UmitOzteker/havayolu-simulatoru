@@ -24,6 +24,7 @@ public partial class Oyun
         new[] { "Kabin ekibinden biri rahatsız. Yedek görevli çağıralım mı?", "Çağırın", "İdare edin" } };
 
     string PistAdi(int i) => "Pist " + (i + 1);
+    string PistKisa(int i) => Havalimani.PistSayisi > 3 ? "P" + (i + 1) : PistAdi(i);
     static string Ad(Ucak u) => (u.yabanci ?? Sirket.S.ad) + " " + u.ucusNo;
 
     // ---------- telsiz ----------
@@ -249,7 +250,7 @@ public partial class Oyun
                 for (int i = 0; i < Havalimani.PistSayisi; i++)
                 {
                     int k = i;
-                    if (Dugme("İniş: " + PistAdi(i), true, !Ucak.pistte[i])) Yap(() => { o.InisIzni(k); Izin($"{Ad(o)}, {PistAdi(k)} iniş serbest.", $"{PistAdi(k)}, iniş serbest, {o.ucusNo}.", o); });
+                    if (Dugme("İniş: " + PistKisa(i), true, !Ucak.pistte[i])) Yap(() => { o.InisIzni(k); Izin($"{Ad(o)}, {PistAdi(k)} iniş serbest.", $"{PistAdi(k)}, iniş serbest, {o.ucusNo}.", o); });
                 }
                 if (Dugme("Beklet", false, !sus)) Yap(() => Beklet(o, $"{o.ucusNo}, bekleme paternine girin.", "Bekleme paternindeyiz."));
                 GUILayout.EndHorizontal();
@@ -265,7 +266,7 @@ public partial class Oyun
                 for (int i = 0; i < Havalimani.PistSayisi; i++)
                 {
                     int k = i;
-                    if (Dugme("Taksi: " + PistAdi(i), true)) Yap(() => { o.TaksiIzni(k); Izin($"{o.ucusNo}, {PistAdi(k)} başına taksi yapın.", $"{PistAdi(k)} başına gidiyoruz.", o); });
+                    if (Dugme("Taksi: " + PistKisa(i), true)) Yap(() => { o.TaksiIzni(k); Izin($"{o.ucusNo}, {PistAdi(k)} başına taksi yapın.", $"{PistAdi(k)} başına gidiyoruz.", o); });
                 }
                 GUILayout.EndHorizontal();
                 break;
