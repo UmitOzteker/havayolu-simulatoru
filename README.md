@@ -1,0 +1,19 @@
+# Havayolu Simülatörü
+
+Unity ile yapılmış bir havayolu yönetim oyunu.
+
+- 3.000'den fazla havalimanı ve gerçek havayollarıyla rekabet
+- 40 uçak tipi, kabin düzeni, bakım ve geliştirmeler
+- 3D canlı havalimanı, büyüyen üsler ve inşaatlar
+- Pilot ve kabin ekibi, havada karar gerektiren olaylar
+- Kendi adın, logon ve uçak kaplaman
+
+## Derleme
+
+Unity 6 (6000.0.40f1) ile `Oyun` klasörünü aç ya da komut satırından:
+
+```
+Unity.exe -batchmode -quit -projectPath Oyun -executeMethod Derle.Windows
+```
+
+Çıktı yolu `Oyun/Assets/Editor/Derle.cs` içinde ayarlıdır.

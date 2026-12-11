@@ -1,0 +1,25 @@
+# Unity'nin ürettiği klasörler
+Oyun/Library/
+Oyun/Logs/
+Oyun/Temp/
+Oyun/obj/
+Oyun/UserSettings/
+Oyun/*.csproj
+Oyun/*.sln
+
+# derleme çıktıları ve kayıtlar
+Oyna/
+.cache/
+*.log
+kayit*.json
+
+# kişisel dosyalar
+logolar/
+logo/
+ucak-gorselleri/
+
+# eski web / Electron sürümü
+src.html
+index.html
+masaustu/
+exe/
