@@ -364,6 +364,7 @@ public partial class Ucak : MonoBehaviour
     void YolcuKur()
     {
         Temizle();
+        if (tip.Kargo) return;                 // kargo uçağında yolcu yok
         string[] ust = { "#c0392b", "#2471a3", "#1e8449", "#8e44ad", "#d68910", "#17202a", "#f2f3f4", "#e75480", "#117a65" };
         string[] ten = { "#f1c9a5", "#d9a066", "#a9714b", "#7a4a2e" };
         for (int i = 0; i < 22; i++)

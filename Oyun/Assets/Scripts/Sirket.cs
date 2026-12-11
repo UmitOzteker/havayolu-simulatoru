@@ -159,12 +159,13 @@ public static partial class Sirket
     public static string HatKodu(string a, string b) => string.CompareOrdinal(a, b) < 0 ? a + "-" + b : b + "-" + a;
     public static double BlokSaat(double d, Tip t) => d / t.Hiz + .6;
     public static int AzamiSefer(double d, Tip t) => Math.Max(0, (int)Math.Floor((t.Genis ? 18 : 20) * 7 / (2 * (BlokSaat(d, t) + (t.Genis ? 1.5 : .8)))));
+    public static double KargoTarife(double km) => Math.Max(.26, .55 - km / 30000.0) * .8;     // $ / ton-km
     public static int BusYer(Tip t) => t.Genis ? 3 : 2;                       // bir business koltuğu kaç ekonomi yeri kaplar
     public static int EnCokBus(Tip t) => t.Pervane ? 0 : (int)(t.Yolcu * .45) / BusYer(t);
     public static int EnCokEko(Tip t, int bus) => t.Yolcu - bus * BusYer(t);
     public static int EkoKoltuk(Plane p) => p.eko > 0 ? Math.Min(p.eko, EnCokEko(p.T, p.bus)) : EnCokEko(p.T, p.bus);
     // boş bırakılan yer = diz mesafesi
-    public static double Ferahlik(Tip t, int eko, int bus) => Math.Max(0, 1 - (eko + bus * BusYer(t)) / (double)t.Yolcu);
+    public static double Ferahlik(Tip t, int eko, int bus) => t.Yolcu == 0 ? 0 : Math.Max(0, 1 - (eko + bus * BusYer(t)) / (double)t.Yolcu);
     public static double FerahlikPrimi(double f) => Math.Min(.1, f * .45);
     public static double KabinBedeli(Plane p, int eko, int bus) => eko == EkoKoltuk(p) && bus == p.bus ? 60e3 : p.T.Genis ? 900e3 : 300e3;
     public static void KabinDegistir(Plane p, int eko, int bus, string renk)
@@ -250,8 +251,18 @@ public static partial class Sirket
         if (S.ortaklar.Any(x => x.k == HatKodu(a, b) && x.bit > S.gun)) q *= 1.06;
         int bagli = 0; foreach (var u in new[] { a, b }) if (S.usler.Contains(u)) bagli = Math.Max(bagli, S.hatlar.Count(h => h.a == u || h.b == u));
         double hub = Math.Min(1.5, 1 + .025 * Math.Max(0, bagli - 1));
-        bool lo = Rotada(a, b, "lounge") > 0, ca = Rotada(a, b, "cargo") > 0, fu = Rotada(a, b, "fuel") > 0, ct = Rotada(a, b, "catering") > 0, ho = Rotada(a, b, "hotel") > 0;
+        int kl = Rotada(a, b, "cargo");
+        bool lo = Rotada(a, b, "lounge") > 0, ca = kl > 0, fu = Rotada(a, b, "fuel") > 0, ct = Rotada(a, b, "catering") > 0, ho = Rotada(a, b, "hotel") > 0;
         bool ac = Herhangi("academy") > 0, si = Herhangi("sim") > 0, hg = Herhangi("hangar") > 0;
+        // kargo uçakları: koltuk yok, haftalık ton talebi ve ton-kilometre tarifesi
+        double capK = 0, yukK = 0;
+        foreach (var x in liste) if (x.p.T.Kargo) capK += x.sefer * x.p.T.Yuk;
+        if (capK > 0)
+        {
+            double talep = (40 + D * .12) * hub * (1 + .15 * Math.Min(kl, 2)) * Sinir(Mevsim(a, b), .8, 1.2);
+            yukK = Math.Min(capK, talep * .9);
+            o.kargo += 2 * yukK * d * KargoTarife(d) * (1 + .06 * Math.Min(kl, 2));
+        }
         double pmE = Math.Max(.2, pe / refE), pmB = Math.Max(.2, pb / refB);
         double uE = Math.Pow(fl, 1.1) * q * hub * Math.Pow(pmE, -1.4), cE = Math.Pow(cp.sefer, 1.1) * .62 * Math.Pow(cp.fiyat, -1.4);
         double uB = Math.Pow(fl, 1.3) * q * hub * (lo ? 1.25 : 1) * Math.Pow(pmB, -.6), cB = Math.Pow(cp.sefer, 1.3) * .62 * Math.Pow(cp.fiyat, -.6);
@@ -267,12 +278,12 @@ public static partial class Sirket
         {
             var ty = x.p.T; double bh = BlokSaat(d, ty), legs = 2 * x.sefer, koltuk = EkoKoltuk(x.p) + x.p.bus, pay = x.sefer * koltuk / capT;
             double px = (paxE + paxB) * 2 * pay, pxB = paxB * 2 * pay, pxE = px - pxB;
-            double dolu = legs > 0 ? px / (legs * koltuk) : 0;
+            double dolu = ty.Kargo ? (capK > 0 ? yukK / capK : 0) : legs > 0 && koltuk > 0 ? px / (legs * koltuk) : 0;
             c[0] += (fu ? .96 : 1) * ty.Yakit * bh * YakitFiyati * legs * (.92 + .08 * dolu) * (x.p.motor ? .975 : 1);
             c[1] += .45 * ty.Ekip * bh * legs * S.ekipCarpan * (ac ? .92 : 1) * (si ? .95 : 1);
-            if (ca) o.kargo += legs * bh * (ty.Genis ? 2600 : 480);
+            if (ca && !ty.Kargo) o.kargo += legs * bh * (ty.Genis ? 2600 : 480);
             c[2] += ty.Bakim * bh * legs * (1 + x.p.yas * .03) * (hg ? .9 : 1);
-            c[3] += legs * (ty.Yolcu * (2.2 + .9 * (A.Boyut + B.Boyut) / 2.0) + 200) + px * (3 + .9 * (A.Boyut + B.Boyut));
+            c[3] += legs * (ty.Yolcu * (2.2 + .9 * (A.Boyut + B.Boyut) / 2.0) + 200 + ty.Yuk * 12) + px * (3 + .9 * (A.Boyut + B.Boyut));
             c[4] += d * (ty.Genis ? 1.1 : .55) * legs;
             c[5] += (pxE * ServisE[S.servis] + pxB * ServisB[S.servis]) * (bh > 6 ? 3 : bh > 3 ? 2 : 1) * (ct ? .7 : 1);
         }
@@ -315,6 +326,7 @@ public static partial class Sirket
     public static bool Al(Teklif o, int eko, int bus, string renk)
     {
         var t = Tip.Bul[o.tip];
+        if (t.Kargo && Herhangi("cargo") == 0) { Bildir("Kargo uçağı için önce bir üste kargo terminali inşa etmelisin."); return false; }
         double cost = o.kira ? o.fiyat * 2 : o.fiyat;
         if (S.nakit < cost) { Bildir("Nakit yetersiz: " + Para(cost) + " gerekiyor. Finans ekranından kredi alabilirsiniz."); return false; }
         if (o.kira) Harca(7, cost); else S.nakit -= cost;
@@ -387,7 +399,7 @@ public static partial class Sirket
         return m.ToDictionary(x => x.Key, x => Math.Max(1, (int)Math.Ceiling(x.Value / 22)));
     }
     public static int PilotSayi(string aile, bool kaptan) => S.pilotlar.Count(x => x.aile == aile && x.kaptan == kaptan && x.egitim <= S.gun);
-    public static int KabinIhtiyac() => S.filo.Sum(p => { double h = HaftaSaat(p); return h > 0 ? Math.Max(1, (int)Math.Ceiling(h / 22)) * Math.Max(1, (int)Math.Ceiling(p.T.Yolcu / 50.0)) : 0; });
+    public static int KabinIhtiyac() => S.filo.Sum(p => { double h = HaftaSaat(p); return h > 0 && !p.T.Kargo ? Math.Max(1, (int)Math.Ceiling(h / 22)) * Math.Max(1, (int)Math.Ceiling(p.T.Yolcu / 50.0)) : 0; });
     public static Dictionary<string, double> EkipOrani()
     {
         int n = KabinIhtiyac(); double k = n > 0 ? Math.Min(1, (double)S.kabin / n) : 1;

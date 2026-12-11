@@ -421,6 +421,16 @@ public partial class Oyun : MonoBehaviour
         int once = S.filo.Count; Sirket.Al(teklif, kabin.eko, kabin.bus, kabin.renk); kabin = null;
         var yeni = S.filo.Last();
         Debug.Log($"TEST kabin eko={Sirket.EkoKoltuk(yeni)} bus={yeni.bus} renk={yeni.renk} filo={once}->{S.filo.Count}");
+        {
+            int ci = Array.FindIndex(Tesis.Hepsi, t => t.Kod == "cargo"); var svc = Sirket.Seviye(Us); int eskiC = svc[ci]; svc[ci] = 1;
+            var kt = S.pazar.First(x => x.tip == "B77F"); S.nakit += 3e8;
+            pazarSuzgec = 4; seciliTeklif = kt.id; panel = 2; yield return Al("06e_kargo_pazar");
+            bool alindi = Sirket.Al(kt, 0, 0, KoltukRenkleri[0]); var kp = S.filo.Last();
+            var ts = Sirket.Hesapla("IST", "DXB", 100, 300, new List<(Plane p, int sefer)> { (kp, 4) });
+            Debug.Log($"TEST kargo alindi={alindi} tip={kp.T.Kod} gelir={Sirket.Para(ts.gelir)} kargo={Sirket.Para(ts.kargo)} gider={Sirket.Para(ts.gider)} kar={Sirket.Para(ts.kar)} nan={double.IsNaN(ts.kar)}");
+            svc[ci] = 0; Debug.Log("TEST kargo-kilit pazarda=" + Sirket.S.pazar.Count(x => Tip.Bul[x.tip].Kargo) + " alinabilir=" + Sirket.Al(kt, 0, 0, KoltukRenkleri[0]));
+            pazarSuzgec = 0; S.filo.Remove(kp); svc[ci] = eskiC; panel = -1;
+        }
         panel = 8; yield return Al("06c_ayarlar");
         panel = -1; takip = Ucak.hepsi.FirstOrDefault(u => u.yabanci == null); uzaklik = 42; yaw = 62; pitch = 10; saat = 13;
         yield return Al("06d_kuyruk_logo");

@@ -11,11 +11,12 @@ public class Tip
     public double Fiyat, Kira;
     public bool Genis;
     public float Boy, Kanat, Cap, Motor; public bool Pervane, Dort;
+    public double Yuk; public bool Kargo => Yuk > 0;     // kargo uçağı: ton yük, koltuk yok
 
     public static readonly List<Tip> Hepsi = new List<Tip>();
     public static readonly Dictionary<string, Tip> Bul = new Dictionary<string, Tip>();
 
-    // kod|ad|aile|koltuk|menzil|hız|yakıt kg/sa|fiyat Mn|kira B/ay|ekip $/sa|bakım $/sa|geniş|boy|kanat|çap|motor|bayrak
+    // kod|ad|aile|koltuk|menzil|hız|yakıt kg/sa|fiyat Mn|kira B/ay|ekip $/sa|bakım $/sa|geniş|boy|kanat|çap|motor|bayrak|yük ton (yalnız kargo uçakları)
     const string Veriler = @"AT46|ATR 42-600|ATR|50|1300|500|550|19|140|650|330|0|22.7|24.6|2.8|1.2|p
 AT76|ATR 72-600|ATR 72|72|1500|510|650|24|180|750|380|0|27.2|27|2.8|1.3|p
 DH8D|Dash 8 Q400|Dash 8|82|2000|660|950|32|230|750|420|0|32.8|28.4|2.7|1.3|p
@@ -55,7 +56,15 @@ B772|Boeing 777-200ER|777|420|14300|905|7000|90|650|3200|1700|1|63.7|60.9|6.2|3.
 B77W|Boeing 777-300ER|777|480|13600|905|7300|105|780|3400|1700|1|73.9|64.8|6.2|4|
 B779|Boeing 777-9|777|520|13500|905|7500|210|1450|3500|1750|1|76.7|71.8|6.2|4.1|
 B748|Boeing 747-8|747|600|14300|910|10200|190|1300|4200|2300|1|76.3|68.4|6.5|3|4
-A388|Airbus A380-800|A380|750|15000|900|11800|230|1500|5000|2700|1|72.7|79.8|7.1|3.2|4";
+A388|Airbus A380-800|A380|750|15000|900|11800|230|1500|5000|2700|1|72.7|79.8|7.1|3.2|4
+AT7F|ATR 72-600F kargo|ATR 72|0|1400|510|650|22|150|600|330|0|27.2|27|2.8|1.3|p|8.5
+B73F|Boeing 737-800BCF kargo|737|0|3700|830|2600|36|220|900|700|0|39.5|35.8|3.8|1.8||23
+A21F|Airbus A321P2F kargo|A320 ailesi|0|3900|830|2900|55|330|1000|700|0|44.5|35.8|3.9|2.1||28
+B75F|Boeing 757-200F kargo|757|0|5800|850|3400|48|290|1000|900|0|47.3|38|3.8|2.4||39
+B76F|Boeing 767-300F kargo|767|0|6000|850|4800|72|450|1200|1200|1|54.9|47.6|5|2.8||52
+A33F|Airbus A330-200F kargo|A330|0|7400|870|5700|105|680|1300|1300|1|58.8|60.3|5.6|3||65
+B77F|Boeing 777F kargo|777|0|9000|905|7000|175|1150|1600|1700|1|63.7|64.8|6.2|3.6||102
+B74F|Boeing 747-8F kargo|747|0|8000|910|10200|210|1400|1900|2300|1|76.3|68.4|6.5|3|4|134";
 
     static Tip()
     {
@@ -68,7 +77,7 @@ A388|Airbus A380-800|A380|750|15000|900|11800|230|1500|5000|2700|1|72.7|79.8|7.1
             {
                 Kod = f[0], Ad = f[1], Aile = f[2], Yolcu = (int)S(3), Menzil = (int)S(4), Hiz = (int)S(5), Yakit = (int)S(6),
                 Fiyat = S(7) * 1e6, Kira = S(8) * 1e3, Ekip = (int)S(9), Bakim = (int)S(10), Genis = f[11] == "1",
-                Boy = S(12), Kanat = S(13), Cap = S(14), Motor = S(15), Pervane = f[16] == "p", Dort = f[16] == "4"
+                Boy = S(12), Kanat = S(13), Cap = S(14), Motor = S(15), Pervane = f[16] == "p", Dort = f[16] == "4", Yuk = f.Length > 17 ? S(17) : 0
             };
             Hepsi.Add(t); Bul[t.Kod] = t;
         }
@@ -142,7 +151,7 @@ public class Tesis
         T("gates", "Terminal genişletme", "Seviye başına +2 kapı: terminal iki yanından uzar. Kapı yetmezse yolcu memnuniyeti düşer.", 18e6, 120, 35e6, 180),
         T("hangar", "Bakım hangarı", "Bakım maliyeti ve süresi %25 (2. seviye %45) azalır.", 12e6, 90, 20e6, 120),
         T("lounge", "CIP salonu", "Bu üsse dokunan rotalarda business talebi +%25, itibar +2.", 4e6, 45),
-        T("cargo", "Kargo terminali", "Bu üsse dokunan uçuşlarda kargo geliri.", 15e6, 100),
+        T("cargo", "Kargo terminali", "Kargo uçağı (yük uçağı) satın alma kilidini açar; bu üsse dokunan uçuşlarda kargo geliri. 2. seviye: kargo talebi ve tarifesi artar.", 15e6, 100, 30e6, 140),
         T("academy", "Uçuş akademisi", "Tüm şirkette ekip maliyeti %8 düşer.", 9e6, 75),
         T("fuel", "Yakıt çiftliği", "Bu üsse dokunan rotalarda yakıt %4 ucuzlar.", 7e6, 60),
         T("sim", "Simülatör merkezi", "Ekip maliyeti %5 daha düşer, rötar azalır, itibar +2.", 11e6, 80),

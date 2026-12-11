@@ -120,6 +120,7 @@ public static class Logo
                     float a = Mathf.Repeat(Mathf.Atan2(dy, dx) + Mathf.PI / 8, Mathf.PI / 4) - Mathf.PI / 8;
                     return d > 12 && d < 18 && Mathf.Abs(Mathf.Sin(a) * d) < 1.6f;
                 }
+            case "shield": return Cokgen(x, y, 8, 5, 32, 5, 32, 22, 20, 36, 8, 22);
             case "cross": return Kutuda(x, y, 16, 5, 8, 30) || Kutuda(x, y, 5, 16, 30, 8);
             case "ring": { float d = Uzak(x, y, 20, 20); return d < 16 && d > 10.5f || d < 5; }
             case "diamond": return Cokgen(x, y, 20, 3, 36, 20, 20, 37, 4, 20) && !Cokgen(x, y, 20, 11, 28, 20, 20, 29, 12, 20);

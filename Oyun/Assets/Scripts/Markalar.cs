@@ -118,6 +118,14 @@ South African Airways|SA|JNB|||#0b2a5b|#f4b400|bird|SOUTH AFRICAN
 RwandAir|WB|KGL|||#0b5ea8|#f4b400|bird|RWANDAIR
 Air Algérie|AH|ALG|||#c8102e|#00854a|star|AIR ALGERIE
 Tunisair|TU|TUN|||#c8102e|#c8102e|cres|TUNISAIR
+FedEx|FX|MEM IND|||#4d148c|#ff6600|arrow|FEDEX
+UPS|5X|SDF|||#3b2314|#ffb500|shield|UPS
+DHL|D0|LEJ CGN|||#d40511|#ffcc00|arrow|DHL
+Cargolux|CV|LUX|||#003b7a|#c8102e|wing|CARGOLUX
+Atlas Air|5Y|ORD CVG|||#1e4a8c|#ffffff|wing|ATLAS AIR
+MNG Airlines|MB|IST|||#e30613|#1a1a1a|wing|MNG AIRLINES
+ULS Airlines Cargo|GO|SAW|||#0b3d91|#f4b400|arrow|ULS CARGO
+Silk Way West|7L|GYD|||#d4a017|#0b3d91|star|SILK WAY
 ";
 
     public class Marka { public string Ad, Kod, govde, kuyruk, serit, logo, yazi; public string[] Merkez; }

@@ -56,14 +56,15 @@ public partial class Oyun
     }
 
     static string Uretici(Tip t) => t.Ad.StartsWith("Airbus") ? "Airbus" : t.Ad.StartsWith("Boeing") ? "Boeing" : "Diğer";
-    static string Sinifi(Tip t) => t.Genis ? "Geniş gövde" : t.Pervane ? "Pervaneli" : t.Yolcu < 150 ? "Bölgesel jet" : "Dar gövde";
+    static string Sinifi(Tip t) => t.Kargo ? "Kargo uçağı" : t.Genis ? "Geniş gövde" : t.Pervane ? "Pervaneli" : t.Yolcu < 150 ? "Bölgesel jet" : "Dar gövde";
 
     List<Teklif> PazarListesi()
     {
         var l = Sirket.S.pazar.Where(o =>
         {
             var t = Tip.Bul[o.tip];
-            int sinif = t.Genis ? 3 : t.Yolcu < 150 ? 1 : 2;
+            int sinif = t.Kargo ? 4 : t.Genis ? 3 : t.Yolcu < 150 ? 1 : 2;
+            if (t.Kargo && Sirket.Herhangi("cargo") == 0) return false;          // kargo terminali yoksa kargo uçağı satılmaz
             if (pazarSuzgec != 0 && pazarSuzgec != sinif) return false;
             if (pazarUretici != 0 && Uretici(t) != new[] { "", "Airbus", "Boeing", "Diğer" }[pazarUretici]) return false;
             int sekil = o.kira ? 3 : o.yas > 0 ? 2 : 1;
@@ -102,7 +103,8 @@ public partial class Oyun
         GUILayout.BeginArea(new Rect(alanR.x + 14, alanR.y + 12, 200, alanR.height - 24));
         GUILayout.Label("Uçak al", baslik);
         Soluk($"Kasanda {Sirket.Para(S.nakit)}");
-        Secenekler("Sınıf", new[] { "Tümü", "Pervaneli / bölgesel", "Dar gövde", "Geniş gövde" }, pazarSuzgec, i => pazarSuzgec = i);
+        Secenekler("Sınıf", new[] { "Tümü", "Pervaneli / bölgesel", "Dar gövde", "Geniş gövde", "Kargo uçağı" }, pazarSuzgec, i => pazarSuzgec = i);
+        if (Sirket.Herhangi("cargo") == 0) Soluk("Kargo uçağı için bir üste kargo terminali inşa et.");
         Secenekler("Üretici", new[] { "Hepsi", "Airbus", "Boeing", "Diğer" }, pazarUretici, i => pazarUretici = i);
         Secenekler("Alım şekli", new[] { "Hepsi", "Sıfır", "İkinci el", "Kiralık" }, pazarSekli, i => pazarSekli = i);
         Secenekler("Sırala", new[] { "En ucuz", "En çok koltuk", "En uzun menzil", "En erken teslim" }, pazarSira, i => pazarSira = i);
@@ -132,7 +134,7 @@ public partial class Oyun
             var rr = new Rect(k.x + 6, k.y + 6, k.width - 12, 100);
             if (resim) GUI.DrawTexture(rr, resim, ScaleMode.ScaleAndCrop); else Boyali(rr, Yapi.Hex("#dfe8f1"));
             GUI.Label(new Rect(k.x + 10, k.y + 110, k.width - 16, 22), t.Ad, kalin);
-            GUI.Label(new Rect(k.x + 10, k.y + 132, k.width - 16, 20), $"{t.Yolcu} koltuk · {Sirket.Sayi(t.Menzil)} km", soluk);
+            GUI.Label(new Rect(k.x + 10, k.y + 132, k.width - 16, 20), (t.Kargo ? $"{t.Yuk:0.#} ton yük · {Sirket.Sayi(t.Menzil)} km" : $"{t.Yolcu} koltuk · {Sirket.Sayi(t.Menzil)} km"), soluk);
             GUI.Label(new Rect(k.x + 10, k.y + 156, k.width * .55f, 22), o.kira ? Y("Kiralık", "#7a4bb0") : o.yas > 0 ? Y($"İkinci el · {o.yas} yaş", Uyari) : Y("Sıfır", Iyi), soluk);
             GUI.Label(new Rect(k.xMax - 160, k.y + 153, 150, 24), Sirket.Para(o.fiyat) + (o.kira ? "/ay" : ""), sagYazi);
         }
@@ -149,10 +151,11 @@ public partial class Oyun
         Soluk(Sinifi(tip) + " · " + Uretici(tip) + " · " + tip.Aile);
         OnizlemeCiz(340);
         GUILayout.Space(8);
-        Olcu("Koltuk", tip.Yolcu, 750, tip.Yolcu + " yolcu");
+        if (tip.Kargo) Olcu("Yük kapasitesi", tip.Yuk, 140, tip.Yuk.ToString("0.#", Meydan.Tr) + " ton"); else Olcu("Koltuk", tip.Yolcu, 750, tip.Yolcu + " yolcu");
         Olcu("Menzil", tip.Menzil, 16100, Sirket.Sayi(tip.Menzil) + " km");
         Olcu("Hız", tip.Hiz, 920, tip.Hiz + " km/sa");
-        Olcu("Yakıt (koltuk başı)", tip.Yakit / (double)tip.Yolcu, 20, (tip.Yakit / (double)tip.Yolcu).ToString("0.0", Meydan.Tr) + " kg/sa");
+        if (tip.Kargo) Olcu("Yakıt (ton yük başı)", tip.Yakit / tip.Yuk, 140, (tip.Yakit / tip.Yuk).ToString("0", Meydan.Tr) + " kg/sa");
+        else Olcu("Yakıt (koltuk başı)", tip.Yakit / (double)tip.Yolcu, 20, (tip.Yakit / (double)tip.Yolcu).ToString("0.0", Meydan.Tr) + " kg/sa");
         Olcu("Teknik durum", secili.saglik, 100, "%" + secili.saglik.ToString("0"));
         GUILayout.Space(4);
         int erisen = S.hatlar.Count(h => Meydan.Mesafe(h.a, h.b) <= tip.Menzil);
@@ -165,7 +168,7 @@ public partial class Oyun
         L(secili.kira ? $"Aylık kira <b>{Sirket.Para(secili.fiyat)}</b> · peşin {Sirket.Para(pesin)}" : $"Fiyat <b>{Sirket.Para(secili.fiyat)}</b>");
         if (S.nakit < pesin) L(Y($"{Sirket.Para(pesin - S.nakit)} eksiğin var.", Kotu));
         var teklif = secili;
-        if (GUILayout.Button("Koltukları seç ve " + (secili.kira ? "kirala" : "satın al"), ana, GUILayout.Height(48))) Yap(() => KabinAc(teklif, null));
+        if (GUILayout.Button((tip.Kargo ? "" : "Koltukları seç ve ") + (secili.kira ? (tip.Kargo ? "Kirala" : "kirala") : (tip.Kargo ? "Satın al" : "satın al")), ana, GUILayout.Height(48))) Yap(() => { if (tip.Kargo) Sirket.Al(teklif, 0, 0, KoltukRenkleri[0]); else KabinAc(teklif, null); });
         GUILayout.EndArea();
     }
 

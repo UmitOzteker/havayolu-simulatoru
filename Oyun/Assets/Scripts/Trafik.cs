@@ -36,6 +36,9 @@ public partial class Oyun
         { "American Airlines", new[] { "A321", "B738", "B772", "B789", "A333" } }, { "Ethiopian Airlines", new[] { "B738", "B789", "A359", "DH8D" } },
         { "Japan Airlines", new[] { "B788", "B789", "B772", "A359" } }, { "ANA", new[] { "B788", "B789", "B77W", "B763" } },
         { "Korean Air", new[] { "B77W", "A333", "B789", "A388" } }, { "Aegean", new[] { "A320", "A20N", "A21N" } },
+        { "FedEx", new[] { "B77F", "B76F", "B75F", "A33F" } }, { "UPS", new[] { "B76F", "B74F", "B75F", "A33F" } }, { "DHL", new[] { "B77F", "B76F", "B75F", "B73F" } },
+        { "Cargolux", new[] { "B74F", "B77F" } }, { "Atlas Air", new[] { "B74F", "B76F" } }, { "MNG Airlines", new[] { "A33F", "B73F", "B75F" } },
+        { "ULS Airlines Cargo", new[] { "B73F", "A33F", "B76F" } }, { "Silk Way West", new[] { "B74F", "B77F" } },
         { "SAS", new[] { "A20N", "A321", "CRJ9", "A333" } }, { "LOT", new[] { "E175", "E295", "B38M", "B789" } }, { "Air Astana", new[] { "A321", "B788", "E295" } },
     };
     static readonly string[] BolgeselTip = { "AT76", "DH8D", "CRJ9", "E175", "E290", "E295", "A221", "A223", "SU95" },

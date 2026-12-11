@@ -495,13 +495,13 @@ def ucak(t):
         for teta in ([60, 100] if b["ciftKat"] else [80]):
             da = math.degrees(pb / (r * ov))
             z = arka
-            while z < on:
+            while z < on and not t["kargo"]:                 # kargo uçağında yolcu penceresi yok
                 y.pencere(m, "Metal", s, z + pe / 2, teta, pe * 1.35, da * 1.28, 1.006)
                 y.pencere(m, "Koyu", s, z + pe / 2, teta, pe, da, 1.011)
                 z += ara_
         if b["kambur"]:
             z = h - L * .31
-            while z < h - L * .12:
+            while z < h - L * .12 and not t["kargo"]:
                 hump.pencere(m, "Koyu", s, z + pe / 2, 69, pe, 14, 1.012)
                 z += ara_
 
@@ -521,6 +521,11 @@ def ucak(t):
         if not t["genis"] and not t["pervane"] and L > 30:
             for z in (z0 - cr * .32, z0 - cr * .32 - 1):
                 y.yama(m, "Metal", s, 1.012, (z, 64), (z, 92), (z + .55, 92), (z + .55, 64), 1, 6)
+        if t["kargo"] and s == -1:                                         # ana güverte kargo kapısı
+            zk = h - L * .27
+            y.yama(m, "Metal", s, 1.012, (zk - 2.0, 40), (zk - 2.0, 104), (zk + 2.0, 104), (zk + 2.0, 40), 3, 10)
+            y.yama(m, "Govde", s, 1.02, (zk - 1.85, 43), (zk - 1.85, 101), (zk + 1.85, 101), (zk + 1.85, 43), 3, 10)
+            y.yama(m, "Koyu", s, 1.028, (zk - 1.7, 52), (zk - 1.7, 56), (zk + 1.7, 56), (zk + 1.7, 52), 1, 2)
         y.yama(m, "Serit", s, 1.004, (-h + kuyrukL * .7, 96), (-h + kuyrukL * .7, 104), (h - burunL * .6, 104), (h - burunL * .6, 96), 48, 2)
 
     # antenler, pitot tüpleri
@@ -804,7 +809,8 @@ def tipler():
     for satir in veri.strip().splitlines():
         f = satir.strip().split("|")
         yield dict(kod=f[0], aile=f[2], genis=f[11] == "1", boy=float(f[12]), kanat=float(f[13]), cap=float(f[14]),
-                   motor=float(f[15]), pervane=len(f) > 16 and f[16] == "p", dort=len(f) > 16 and f[16] == "4")
+                   motor=float(f[15]), pervane=len(f) > 16 and f[16] == "p", dort=len(f) > 16 and f[16] == "4",
+                   kargo=len(f) > 17 and f[17] != "")
 
 
 def kaydet(m, ad, meta, olcek=OLCEK):

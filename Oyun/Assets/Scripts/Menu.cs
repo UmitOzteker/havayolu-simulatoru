@@ -575,7 +575,7 @@ public partial class Oyun
         if (!uygun.Any(p => p.id == plan.ucak) && Event.current.type == EventType.Layout) { plan.ucak = uygun[0].id; plan.sefer = 0; }
         Kalin("Uçak");
         foreach (var p in uygun)
-            if (B($"{p.T.Ad} · {Sirket.EkoKoltuk(p) + p.bus} koltuk · {p.reg}", 0, plan.ucak == p.id)) { var k = p.id; Yap(() => { plan.ucak = k; plan.sefer = 0; }); }
+            if (B($"{p.T.Ad} · {(p.T.Kargo ? p.T.Yuk.ToString("0.#", Meydan.Tr) + " ton yük" : (Sirket.EkoKoltuk(p) + p.bus) + " koltuk")} · {p.reg}", 0, plan.ucak == p.id)) { var k = p.id; Yap(() => { plan.ucak = k; plan.sefer = 0; }); }
         var secili = uygun.FirstOrDefault(p => p.id == plan.ucak);
         if (secili == null) return;
         int max = Sirket.AzamiSefer(d, secili.T);
@@ -651,11 +651,11 @@ public partial class Oyun
         Kalin(p.T.Ad + " · " + p.reg);
         L(DurumKisa(p));
         GUILayout.BeginVertical(kart);
-        L($"Koltuk: {Sirket.EkoKoltuk(p)} ekonomi + {p.bus} business\nMenzil: {Sirket.Sayi(p.T.Menzil)} km · yaş {p.yas:0}\n" + (p.kira ? "Kira: " + Sirket.Para(p.aylik) + " / ay" : "Değeri: " + Sirket.Para(p.deger)));
+        L((p.T.Kargo ? $"Yük kapasitesi: {p.T.Yuk:0.#} ton" : $"Koltuk: {Sirket.EkoKoltuk(p)} ekonomi + {p.bus} business") + $"\nMenzil: {Sirket.Sayi(p.T.Menzil)} km · yaş {p.yas:0}\n" + (p.kira ? "Kira: " + Sirket.Para(p.aylik) + " / ay" : "Değeri: " + Sirket.Para(p.deger)));
         Soluk($"Teknik durum %{p.saglik:0} · A-bakım {p.saatA:0}/{Sirket.AINT} sa · C-bakım {Sirket.Sayi(p.saatC)}/{Sirket.Sayi(Sirket.CINT)} sa");
         GUILayout.EndVertical();
         if (B("Bakıma al", 0, false, p.durum == "ok" && p.saglik < 95)) Yap(() => { Sirket.Bakima(p); Sirket.Kaydet(); });
-        if (B("Kabini düzenle (koltuk sayısı ve rengi)", 0, false, p.durum == "ok")) Yap(() => KabinAc(null, p));
+        if (!p.T.Kargo && B("Kabini düzenle (koltuk sayısı ve rengi)", 0, false, p.durum == "ok")) Yap(() => KabinAc(null, p));
         GUILayout.Space(8); Kalin("Geliştirmeler");
         for (int i = 0; i < 4; i++)
         {
