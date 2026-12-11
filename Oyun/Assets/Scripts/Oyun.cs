@@ -85,6 +85,7 @@ public partial class Oyun : MonoBehaviour
             if (ucakKok) Destroy(ucakKok.gameObject);
             if (hangarKok) Destroy(hangarKok.gameObject);
             hangarKok = null;
+            TrafikTemizle();
             Ucak.hepsi.Clear(); Ucak.pisttekI = null; takip = null;
             ucakKok = new GameObject("Ucaklar").transform;
         }
@@ -94,15 +95,16 @@ public partial class Oyun : MonoBehaviour
         bool Burada(Plane p) { var r = Sirket.HatBul(p.rota); return r != null ? (r.a == us || r.b == us) : usNo % S.usler.Count == 0; }
         var liste = S.filo.Where(p => p.durum == "ok" && Burada(p)).OrderBy(p => p.rota == 0 ? 1 : 0).Take(Havalimani.KapiSayisi).ToList();
 
-        foreach (var u in Ucak.hepsi.ToList())
+        foreach (var u in Ucak.hepsi.Where(x => x.yabanci == null).ToList())
             if (!liste.Any(p => p.id == u.id && p.rota == u.rota)) { Ucak.hepsi.Remove(u); if (takip == u) takip = null; Destroy(u.transform.parent.gameObject); }
 
-        var dolu = new HashSet<int>(Ucak.hepsi.Select(u => u.kapi));
+        var dolu = new HashSet<int>(Ucak.hepsi.Where(u => u.yabanci == null).Select(u => u.kapi));
         int yeni = 0;
         foreach (var p in liste)
         {
-            if (Ucak.hepsi.Any(u => u.id == p.id)) continue;
+            if (Ucak.hepsi.Any(u => u.id == p.id && u.yabanci == null)) continue;
             int kapi = Enumerable.Range(0, Havalimani.KapiSayisi).First(i => !dolu.Contains(i)); dolu.Add(kapi);
+            TrafikKapiBosalt(kapi);
             var u = Ucak.Olustur(ucakKok, p.T, kapi, S, p.reg);
             u.id = p.id; u.rota = p.rota; u.ucusNo = Sirket.SeferNo(p);
             var r = Sirket.HatBul(p.rota);
@@ -168,6 +170,9 @@ public partial class Oyun : MonoBehaviour
         if (baslangic && Sirket.S == null && Taslak().Imza() != boyaImza.Replace("vitrin", "")) kirli = true;
         if (kirli) Esle();
         OnizlemeGuncelle();
+        KucukResimler();
+        TrafikGuncelle();
+        KonusmaGuncelle();
         // düğme tıklamaları ve acil durum alarmı
         if (Input.GetMouseButtonUp(0) && suruklemeUi) Ses.Cal(Ses.Tik, .6f);
         if (karar != null && !karar.is_ && sonuc == null && Time.unscaledTime >= alarmZamani) { Ses.Cal(Ses.Alarm); alarmZamani = Time.unscaledTime + 5; }
@@ -175,7 +180,7 @@ public partial class Oyun : MonoBehaviour
         saat = Mathf.Repeat(saat + Time.deltaTime / 40f, 24f);
         Isik();
         Kamera();
-        if (Input.GetKeyDown(KeyCode.Escape)) { takip = null; if (secici) secici = false; else if (kabin != null) kabin = null; else if (onay != null) onay = null; else if (ucuslarAcik || gorunumAcik) ucuslarAcik = gorunumAcik = false; else panel = -1; }
+        if (Input.GetKeyDown(KeyCode.Escape)) { takip = null; if (secici) secici = false; else if (kabin != null) kabin = null; else if (onay != null) onay = null; else if (gorunumAcik) gorunumAcik = false; else panel = -1; }
         if (Input.GetKeyDown(KeyCode.F11)) Screen.fullScreen = !Screen.fullScreen;
     }
 
@@ -315,7 +320,7 @@ public partial class Oyun : MonoBehaviour
         acikHat = S.hatlar[0].id; yield return Al("04b_rota_ayrinti"); acikHat = 0;
         panel = 1; yield return Al("05_filo");
         acikUcak = S.filo[0].id; yield return Al("05b_ucak_ayrinti"); acikUcak = 0;
-        panel = -1; ucuslarAcik = true; yield return Al("05c_ucuslar"); ucuslarAcik = false; gorunumAcik = true; yield return Al("05d_gorunum"); gorunumAcik = false;
+        panel = -1; gorunumAcik = true; yield return Al("05d_gorunum"); gorunumAcik = false;
         panel = 2; yield return Al("06_pazar");
         var teklif = S.pazar.First(x => x.tip == "A20N"); KabinAc(teklif, null);
         kabin.bus = 16; kabin.eko = 138; kabin.renk = KoltukRenkleri[2];
@@ -324,10 +329,15 @@ public partial class Oyun : MonoBehaviour
         var yeni = S.filo.Last();
         Debug.Log($"TEST kabin eko={Sirket.EkoKoltuk(yeni)} bus={yeni.bus} renk={yeni.renk} filo={once}->{S.filo.Count}");
         panel = 8; yield return Al("06c_ayarlar");
-        panel = -1; takip = Ucak.hepsi.FirstOrDefault(); uzaklik = 42; yaw = 62; pitch = 10; saat = 13;
+        panel = -1; takip = Ucak.hepsi.FirstOrDefault(u => u.yabanci == null); uzaklik = 42; yaw = 62; pitch = 10; saat = 13;
         yield return Al("06d_kuyruk_logo");
         takip = null; Gorunum(0);
-        panel = 3; yield return Al("07_ekip");
+        panel = 3; ekipSekme = 0; yield return Al("07_ekip");
+        ekipSekme = 1; yield return Al("07b_basvurular");
+        ekipSekme = 2; yield return Al("07c_kadro");
+        ekipSekme = 0;
+        panel = -1; Gorunum(0); Time.timeScale = 1; yield return new WaitForSecondsRealtime(20); yield return Al("07d_trafik");
+        Debug.Log($"TEST trafik yabanci={Ucak.hepsi.Count(u => u.yabanci != null)} bizim={Ucak.hepsi.Count(u => u.yabanci == null)} {string.Join(" ", Ucak.hepsi.Where(u => u.yabanci != null).Select(u => u.ucusNo + ":" + u.durum))}");
         Sirket.Insa("IST", 3); Sirket.Insa("IST", 4); for (int i = 0; i < 40; i++) Sirket.Gun();
         panel = 4; yield return Al("08_us");
         panel = 5; yield return Al("09_finans");
@@ -335,8 +345,9 @@ public partial class Oyun : MonoBehaviour
         panel = -1; Gorunum(3); yield return Al("11_insaat_3d");
         Gorunum(0); Time.timeScale = 1; yield return new WaitForSecondsRealtime(4); yield return Al("12_genel");
         var o = Sirket.Baglam(Sirket.Kararlar[0], S.filo.First(p => p.rota != 0));
-        OlayAc(o.Value.Item1, o.Value.Item2); sorulanUcak = sorulanYolcu = true;
-        yield return Al("13_acil");
+        OlayAc(o.Value.Item1, o.Value.Item2); Sorgula("kaptan"); Sorgula("kabin");
+        yield return new WaitForSecondsRealtime(11); yield return Al("13_acil");
+        KararVer(karar.sec[0]); yield return Al("13b_sonuc");
 
         for (int i = 0; i < 2; i++)
         {
@@ -347,7 +358,7 @@ public partial class Oyun : MonoBehaviour
         }
 
         var sesli = Ucak.hepsi.Where(u => u.motorSesi).ToList();
-        Debug.Log($"TEST ses klip={new[] { Ses.Jet, Ses.Pervane, Ses.Ortam, Ses.Tik, Ses.Bildirim, Ses.Anons, Ses.Alarm, Ses.Teker }.Count(c => c && c.samples > 0)}/8 motor={sesli.Count} calan={sesli.Count(u => u.motorSesi.isPlaying)} enYuksek={(sesli.Count > 0 ? sesli.Max(u => u.motorSesi.volume) : 0):0.00}");
+        Debug.Log($"TEST ses klip={new[] { Ses.Jet, Ses.Pervane, Ses.Ortam, Ses.Tik, Ses.Bildirim, Ses.Anons, Ses.Alarm, Ses.Teker, Ses.Kalkis, Ses.TersItki, Ses.Telsiz }.Count(c => c && c.samples > 0)}/11 motor={sesli.Count} calan={sesli.Count(u => u.motorSesi.isPlaying)} enYuksek={(sesli.Count > 0 ? sesli.Max(u => u.motorSesi.volume) : 0):0.00}");
 
         // kural testi: bütün olayların bütün seçenekleri + iki yıl
         karar = null; sonuc = null;

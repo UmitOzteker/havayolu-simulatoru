@@ -52,8 +52,8 @@ public partial class Oyun
     void OnizlemeGuncelle()
     {
         var m = baslangic ? Taslak() : Sirket.S;
-        var tip = kabin != null ? kabin.t : Tip.Bul["A20N"];
-        bool gerek = baslangic || kabin != null || panel == 8;
+        var tip = OnizlemeTipi();
+        bool gerek = baslangic || kabin != null || panel == 8 || panel == 2;
         if (!gerek || m == null) { if (onizlemeKam) onizlemeKam.enabled = false; return; }
         if (!onizlemeKam)
         {
@@ -90,12 +90,12 @@ public partial class Oyun
     List<Meydan> seciciListe; string seciciImza;
 
     // olay, onay, bildirim
-    Karar karar; OlayBaglam baglam; string sonuc; bool sorulanUcak, sorulanYolcu;
+    Karar karar; OlayBaglam baglam; string sonuc;
     string onayBaslik, onayMetin; Action onay;
     string duyuru; float duyuruBitis;
     void Duyur(string t) { duyuru = t; duyuruBitis = Time.unscaledTime + 5; Ses.Cal(Ses.Bildirim, .7f); }
     void Sor(string baslik, string metin, Action evet) { onayBaslik = baslik; onayMetin = metin; onay = evet; }
-    void OlayAc(Karar k, OlayBaglam c) { if (k.is_) Ses.Cal(Ses.Bildirim); karar = k; baglam = c; sonuc = null; sorulanUcak = sorulanYolcu = false; }
+    void OlayAc(Karar k, OlayBaglam c) { if (k.is_) Ses.Cal(Ses.Bildirim); karar = k; baglam = c; sonuc = null; KonusmaBaslat(); }
 
     // ---------- stiller ----------
     const string Koyu = "#16202b", Soluk_ = "#68778a", Iyi = "#128a52", Kotu = "#c43b32", Uyari = "#a86500", Vurgu = "#1f5fd6";
@@ -184,7 +184,7 @@ public partial class Oyun
     bool Geri(string yer) { GUILayout.BeginHorizontal(); bool t = B("‹  " + yer); GUILayout.FlexibleSpace(); GUILayout.EndHorizontal(); return t; }
 
     // ---------- ana çizim ----------
-    bool yeniRota, ucuslarAcik, gorunumAcik, basvuruAcik, kadroAcik;
+    bool yeniRota, gorunumAcik;
     int acikUcak;
 
     void OnGUI()
@@ -203,25 +203,29 @@ public partial class Oyun
         UstCubuk(W);
         SolMenu();
         AltDugmeler(W, H);
-        if (panel >= 0) SagPanel(W, H);
+        if (panel != 2 && panel != 3) KalkisTablosu(W, H);
+        if (panel == 2) PazarPenceresi(W, H);
+        else if (panel == 3) EkipPenceresi(W, H);
+        else if (panel >= 0) SagPanel(W, H);
         GUI.enabled = true;
 
         if (duyuru != null && Time.unscaledTime < duyuruBitis)
         {
             float en = Mathf.Min(520, W - PanelGenislik - 140);
-            var r = new Rect(112, 82, en, 52);
+            if (panel == 2 || panel == 3) en = 520;
+            var r = panel == 2 || panel == 3 ? new Rect(W / 2 - 260, H - 66, en, 52) : new Rect(112, 82, en, 52);
             GUI.Box(r, GUIContent.none, kutu);
             GUI.Label(new Rect(r.x + 14, r.y + 6, r.width - 28, 44), duyuru, yazi);
         }
         if (pencere || S.iflas) Boyali(new Rect(0, 0, W, H), new Color(0, 0, 0, karar != null && !karar.is_ ? .5f : .35f));
         if (secici) Secici(W, H);
-        else if (karar != null || sonuc != null) AcilEkrani(W, H);
+        else if (karar != null) AcilEkrani(W, H);
         else if (kabin != null) KabinEkrani(W, H);
         else if (onay != null) OnayEkrani(W, H);
         else if (S.iflas) Iflas(W, H);
     }
 
-    void PanelAc(int i) => Yap(() => { panel = panel == i ? -1 : i; yeniRota = false; acikHat = 0; acikUcak = 0; ayarDolu = false; ucuslarAcik = gorunumAcik = false; });
+    void PanelAc(int i) => Yap(() => { panel = panel == i ? -1 : i; yeniRota = false; acikHat = 0; acikUcak = 0; ayarDolu = false; gorunumAcik = false; });
 
     void Simge(Rect r, string kod, string renk) => GUI.DrawTexture(r, Logo.Sekil(kod, renk), ScaleMode.ScaleToFit);
     bool SimgeDugme(Rect r, string kod, bool secili)
@@ -271,46 +275,25 @@ public partial class Oyun
 
     void AltDugmeler(float W, float H)
     {
-        float orta_ = panel >= 0 ? (W - PanelGenislik) / 2 : W / 2;
-        var u = Alan(orta_ - 150, H - 62, 150, 46);
-        var g = Alan(orta_ + 8, H - 62, 150, 46);
-        if (GUI.Button(u, Ucak.hepsi.Count + " uçuş  " + (ucuslarAcik ? "▾" : "▴"), ucuslarAcik ? ana : dugme)) Yap(() => { ucuslarAcik = !ucuslarAcik; gorunumAcik = false; });
-        if (GUI.Button(g, "Görünüm", gorunumAcik ? ana : dugme)) Yap(() => { gorunumAcik = !gorunumAcik; ucuslarAcik = false; });
-
-        if (gorunumAcik)
-        {
-            GUILayout.BeginArea(Alan(orta_ - 200, H - 190, 400, 118), kutu);
-            GUILayout.BeginHorizontal();
-            if (B("Genel")) Gorunum(0);
-            if (B("Kapılar")) Gorunum(1);
-            if (B("Pist")) Gorunum(2);
-            if (B("Tesisler")) Gorunum(3);
-            GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-            if (B("Gündüz")) saat = 13;
-            if (B("Akşam")) saat = 17.6f;
-            if (B("Gece")) saat = 22;
-            if (Sirket.S.usler.Count > 1 && B("Sonraki üs")) Yap(() => { usNo = (usNo + 1) % Sirket.S.usler.Count; kirli = true; });
-            GUILayout.EndHorizontal();
-            GUILayout.EndArea();
-        }
-        if (ucuslarAcik)
-        {
-            var liste = Ucak.hepsi.OrderBy(a => a.kapi).ToList();
-            float yuk = 24 + Mathf.Max(1, liste.Count) * 34;
-            var r = Alan(orta_ - 250, H - 76 - yuk, 500, yuk);
-            GUI.Box(r, GUIContent.none, kutu);
-            if (liste.Count == 0) GUI.Label(new Rect(r.x + 16, r.y + 14, 400, 22), "Bu üste şu an uçak yok", soluk);
-            for (int n = 0; n < liste.Count; n++)
-            {
-                var a = liste[n]; var sr = new Rect(r.x + 8, r.y + 12 + n * 34, r.width - 16, 31);
-                if (GUI.Button(sr, GUIContent.none, takip == a ? satir : menuD)) { takip = a; uzaklik = 90; pitch = 15; }
-                GUI.Label(new Rect(sr.x + 8, sr.y + 5, 70, 22), a.ucusNo, kalin);
-                GUI.Label(new Rect(sr.x + 90, sr.y + 6, 190, 22), a.sehir, yazi);
-                GUI.Label(new Rect(sr.x + 290, sr.y + 6, 50, 22), "A" + (a.kapi + 1), soluk);
-                GUI.Label(new Rect(sr.x + 340, sr.y + 6, 140, 22), a.DurumYazi, soluk);
-            }
-        }
+        float orta_ = Mathf.Max(500, panel >= 0 && panel != 2 && panel != 3 ? (W - PanelGenislik) / 2 : W / 2);
+        var g = Alan(orta_ - 70, H - 62, 140, 46);
+        if (panel == 2 || panel == 3) return;
+        if (GUI.Button(g, "Görünüm", gorunumAcik ? ana : dugme)) Yap(() => gorunumAcik = !gorunumAcik);
+        if (!gorunumAcik) return;
+        GUILayout.BeginArea(Alan(orta_ - 190, H - 190, 400, 118), kutu);
+        GUILayout.BeginHorizontal();
+        if (B("Genel")) Gorunum(0);
+        if (B("Kapılar")) Gorunum(1);
+        if (B("Pist")) Gorunum(2);
+        if (B("Tesisler")) Gorunum(3);
+        GUILayout.EndHorizontal();
+        GUILayout.BeginHorizontal();
+        if (B("Gündüz")) saat = 13;
+        if (B("Akşam")) saat = 17.6f;
+        if (B("Gece")) saat = 22;
+        if (Sirket.S.usler.Count > 1 && B("Sonraki üs")) Yap(() => { usNo = (usNo + 1) % Sirket.S.usler.Count; kirli = true; });
+        GUILayout.EndHorizontal();
+        GUILayout.EndArea();
     }
 
     static readonly string[] PanelAdlari = { "Rotalar", "Filo", "Uçak al", "Ekip", "Üs", "Finans", "Rakipler", "Haberler", "Ayarlar" };
@@ -328,8 +311,6 @@ public partial class Oyun
         {
             case 0: Rotalar(); break;
             case 1: Filo(); break;
-            case 2: if (Geri("Filo")) Yap(() => panel = 1); Pazar(); break;
-            case 3: Ekip(); break;
             case 4: UsEkrani(); break;
             case 5: Finans(); break;
             case 6: if (Geri("Finans")) Yap(() => panel = 5); RakipEkrani(); break;
@@ -683,76 +664,6 @@ public partial class Oyun
             Yap(() => Sor(p.kira ? "Uçağı iade et" : "Uçağı sat", p.kira ? $"{p.reg} iade edilsin mi? Erken iade cezası {Sirket.Para(p.aylik * 3)}." : $"{p.reg} satılsın mı? Teklif {Sirket.Para(Sirket.ElCikarmaDegeri(p))}.", () => { Sirket.ElCikar(p); acikUcak = 0; }));
     }
 
-    // ---------- pazar ----------
-    void Pazar()
-    {
-        var S = Sirket.S;
-        GUILayout.BeginHorizontal();
-        string[] suz = { "Tümü", "Pervaneli / bölgesel", "Dar gövde", "Geniş gövde" };
-        for (int i = 0; i < 4; i++) { if (i == 2) { GUILayout.EndHorizontal(); GUILayout.BeginHorizontal(); } int k = i; if (B(suz[i], 184, pazarSuzgec == i)) Yap(() => pazarSuzgec = k); }
-        GUILayout.EndHorizontal();
-        Soluk("Düğmeye basınca koltuk sayısını ve rengini seçersin. Sıfır uçak geç teslim edilir. Kiralıkta 2 ay peşin ödenir. Liste her ay yenilenir.");
-        foreach (var o in S.pazar.ToList())
-        {
-            var t = Tip.Bul[o.tip];
-            int sinif = t.Genis ? 3 : t.Yolcu < 150 ? 1 : 2;
-            if (pazarSuzgec != 0 && pazarSuzgec != sinif) continue;
-            var teklif = o;
-            GUILayout.BeginHorizontal(kart);
-            GUILayout.BeginVertical();
-            Kalin(t.Ad);
-            Soluk($"{t.Yolcu} koltuk · {Sirket.Sayi(t.Menzil)} km · {(o.yas == 0 ? "sıfır" : o.yas + " yaşında, %" + o.saglik)} · teslim {o.teslim} gün");
-            GUILayout.EndVertical();
-            if (B(o.kira ? $"Kirala\n{Sirket.Para(o.fiyat)}/ay" : $"Satın al\n{Sirket.Para(o.fiyat)}", 150, !o.kira)) Yap(() => KabinAc(teklif, null));
-            GUILayout.EndHorizontal();
-        }
-    }
-
-    // ---------- ekip ----------
-    void Ekip()
-    {
-        var S = Sirket.S;
-        var ihtiyac = Sirket.PilotIhtiyac(); int kn = Sirket.KabinIhtiyac();
-        Soluk($"Haftalık maaş toplamı {Sirket.Para(S.pilotlar.Sum(x => x.maas) + S.kabin * 550)}. Ekip eksikse seferler iptal edilir.");
-        if (Sirket.EkipEksik() && GUILayout.Button("Eksik ekibi tamamla", ana, GUILayout.Height(40))) Yap(() => { Sirket.EkibiTamamla(); Sirket.Kaydet(); });
-        GUILayout.BeginVertical(kart);
-        Kalin($"Kabin ekibi: {S.kabin} kişi  " + (S.kabin >= kn ? Y("kadro tam", Iyi) : Y("eksik", Kotu)));
-        Soluk($"Gereken {kn} · kişi başı {Sirket.Para(550)}/hafta · işe alım {Sirket.Para(2000)}");
-        GUILayout.BeginHorizontal();
-        if (B("+4 al", 90)) Yap(() => Sirket.KabinAl(4));
-        if (B("+12 al", 90)) Yap(() => Sirket.KabinAl(12));
-        if (B("4 kişi çıkar", 120, false, S.kabin >= 4)) Yap(() => Sirket.KabinAl(-4));
-        GUILayout.EndHorizontal();
-        GUILayout.EndVertical();
-        Kalin("Pilot kadrosu");
-        foreach (var f in ihtiyac.Keys.Union(S.pilotlar.Select(x => x.aile)).ToList())
-        {
-            ihtiyac.TryGetValue(f, out int n);
-            int k = Sirket.PilotSayi(f, true), o = Sirket.PilotSayi(f, false);
-            L($"<b>{f}</b>: kaptan {k}/{n}, ikinci pilot {o}/{n}  " + (n == 0 ? Y("sefer yok", Soluk_) : k >= n && o >= n ? Y("tam", Iyi) : Y("eksik", Kotu)));
-        }
-        GUILayout.Space(6);
-        if (B($"İş başvuruları ({S.basvuru.Count})  {(basvuruAcik ? "▾" : "▸")}")) Yap(() => basvuruAcik = !basvuruAcik);
-        foreach (var x in (basvuruAcik ? S.basvuru.ToList() : new List<Pilot>()))
-        {
-            var a = x;
-            GUILayout.BeginHorizontal(kart);
-            L($"<b>{x.ad}</b> · {(x.kaptan ? "Kaptan" : "İkinci pilot")} · {x.aile}\n<size=12>{Sirket.Sayi(x.saat)} uçuş saati · {Sirket.Para(x.maas)}/hafta</size>");
-            if (B("İşe al · " + Sirket.Para(x.maas * 4), 150)) Yap(() => Sirket.IseAl(a));
-            GUILayout.EndHorizontal();
-        }
-        GUILayout.Space(6);
-        if (B($"Kadrodaki pilotlar ({S.pilotlar.Count})  {(kadroAcik ? "▾" : "▸")}")) Yap(() => kadroAcik = !kadroAcik);
-        foreach (var x in (kadroAcik ? S.pilotlar.ToList() : new List<Pilot>()))
-        {
-            var a = x;
-            GUILayout.BeginHorizontal();
-            L($"{x.ad} · {(x.kaptan ? "Kaptan" : "İkinci pilot")} · {x.aile} · {Sirket.Para(x.maas)}/hf");
-            if (B("Çıkar", 70)) Yap(() => { S.pilotlar.Remove(a); Sirket.Kaydet(); });
-            GUILayout.EndHorizontal();
-        }
-    }
-
     // ---------- üs ----------
     void UsEkrani()
     {
@@ -941,48 +852,6 @@ public partial class Oyun
             GUI.Label(new Rect(450, i * sy + 8, 220, 26), sag, soluk);
         }
         GUI.EndScrollView();
-    }
-
-    // ---------- acil durum / karar ----------
-    void AcilEkrani(float W, float H)
-    {
-        bool acil = karar == null || !karar.is_;
-        var eski = GUI.color; GUI.color = new Color(acil ? .35f : 0, 0, 0, acil ? .45f + .18f * Mathf.Sin(Time.unscaledTime * 4) : .55f);
-        GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture); GUI.color = eski;
-        GUILayout.BeginArea(new Rect(W / 2 - 360, 90, 720, 720), kutu);
-        if (sonuc != null)
-        {
-            GUILayout.Label("Sonuç", orta); GUILayout.Space(14);
-            GUILayout.BeginVertical(kart); L(sonuc); GUILayout.EndVertical();
-            GUILayout.Space(14);
-            if (GUILayout.Button("Tamam", ana, GUILayout.Height(48))) Yap(() => { sonuc = null; karar = null; Sirket.Kaydet(); });
-            GUILayout.EndArea(); return;
-        }
-        var c = baglam; var p = c.p;
-        GUILayout.BeginVertical(acil ? kirmizi : kart);
-        GUILayout.Label(acil ? "!  ACİL DURUM  !" : "ŞİRKET KARARI", orta);
-        GUILayout.Label(karar.baslik + "   ·   " + c.fn, baslik);
-        GUILayout.EndVertical();
-        GUILayout.Space(8); L(karar.metin(c));
-        if (acil)
-        {
-            GUILayout.Space(8);
-            GUILayout.BeginHorizontal();
-            if (B("Uçağın durumu ne?", 0, sorulanUcak)) Yap(() => sorulanUcak = true);
-            if (B("Yolcuların durumu ne?", 0, sorulanYolcu)) Yap(() => sorulanYolcu = true);
-            GUILayout.EndHorizontal();
-            int yolcu = (int)((Sirket.EkoKoltuk(p) + p.bus) * (.7 + (p.id % 7) * .04));
-            if (sorulanUcak) { GUILayout.BeginVertical(kart); L($"{p.reg} · {p.T.Ad} · {p.yas:0} yaşında\nTeknik durum %{p.saglik:0} · son A-bakımdan beri {p.saatA:0} saat\nKokpit: “Uçağı kontrol edebiliyoruz, kararınızı bekliyoruz.” Yakıt yaklaşık {1.2 + (p.id % 5) * .3:0.0} saat yeter."); GUILayout.EndVertical(); }
-            if (sorulanYolcu) { GUILayout.BeginVertical(kart); L($"Uçakta {yolcu} yolcu ve {2 + Math.Max(1, p.T.Yolcu / 50)} mürettebat var, {yolcu / 14} çocuk.\nKabin amiri: “Yolcular tedirgin ama sakin; ekip yerinde.”"); GUILayout.EndVertical(); }
-        }
-        GUILayout.Space(10); Kalin("Ne yapıyoruz?");
-        foreach (var sec in karar.sec)
-        {
-            var x = sec;
-            if (GUILayout.Button(sec.ad.Replace("${alt}", c.alt), ana, GUILayout.Height(46)))
-                Yap(() => { sonuc = x.sonuc(c); Sirket.HaberEkle(karar.baslik + " (" + c.fn + "): " + sonuc); });
-        }
-        GUILayout.EndArea();
     }
 
     void OnayEkrani(float W, float H)
