@@ -149,5 +149,5 @@ public class Tesis
         T("catering", "İkram mutfağı", "Bu üsse dokunan rotalarda ikram maliyeti %30 düşer.", 5e6, 50),
         T("hotel", "Havalimanı oteli", "Bu üsse dokunan rotalarda yolcu başına ek gelir.", 22e6, 150),
         T("pist", "Yeni pist", "Her seviye bir pist ekler: aynı anda daha çok iniş kalkış, daha az rötar, daha fazla trafik.", 28e6, 100, 45e6, 140),
-        T("heli", "Helikopter pisti", "Her seviye bir helikopter: VIP ve şehir transferi seferleriyle her gün ek gelir.", 4e6, 45, 7e6, 60) };
+        T("heli", "Helikopter hangarı", "Her seviye +2 helikopter yeri; helikopter işleri %10 daha çok öder.", 4e6, 45, 7e6, 60) };
 }

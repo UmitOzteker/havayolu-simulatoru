@@ -208,6 +208,10 @@ def bicim(kod, aile):
         "747": dict(burun="kunt", burunB=1.5, ok=37, kokKord=.19, ucKord=.22, dihedral=7, uc="rake", esneme=1.5, kambur=True, tirtik=True, fin=11, dingil=2, kuyrukB=3.2),
         "A380": dict(burun="a380", burunB=1.35, ok=34, kokKord=.22, ucKord=.2, dihedral=7, uc="cit", ciftKat=True, ovallik=1.18, fin=14, dingil=3, kuyrukB=2.8),
     }
+    if aile.startswith("Jet"):                  # iş jetleri: T kuyruk, arkada motor
+        buyuk = kod in ("GL55", "GL65", "GL75", "G500", "G600", "G650", "G700", "F6X", "F8X", "F10X")
+        t[aile] = dict(burun="sivri", burunB=2.1, kuyrukB=3.1, tKuyruk=True, arkaMotor=True, ok=31, kokKord=.165, ucKord=.3, dihedral=4,
+                       uc="blended", buyukCam=True, kucukJet=True, trijet=aile == "Jet3", vKuyruk=aile == "JetV", fin=2.6 if aile == "JetV" else 4.6 if buyuk else 3.4)
     b.update(t.get(aile, {}))
     return b
 
@@ -426,6 +430,8 @@ def ucak(t):
     if not b["arkaMotor"] and not t["pervane"]:
         alt = max(alt, -(KY(yari * oranlar[0]) - mr * 2.25) + .7)
     irtifa = max(r + 2.4, alt)
+    if b.get("kucukJet"):
+        irtifa = r + .3 + D * .24
 
     # ---------- gövde ----------
     anahtar = []
@@ -483,6 +489,8 @@ def ucak(t):
         arka = -h + kuyrukL * .75
         pe, pb = (.36, .54) if b["buyukCam"] else (.27, .38)
         ara_ = .85 if t["pervane"] else .92
+        if b.get("kucukJet"):                  # iş jetlerinde pencereler seyrek ve iri
+            pe, pb, ara_ = .42, .52, 1.12
         for teta in ([60, 100] if b["ciftKat"] else [80]):
             da = math.degrees(pb / (r * ov))
             z = arka
@@ -583,7 +591,9 @@ def ucak(t):
                 donel(m, "Kanat", c, (0, 0, 1), [(-veter * .42, .02), (-veter * .28, .12), (-veter * .12, .2), (veter * .08, .23), (veter * .22, .16), (veter * .32, .02)], 16)
 
         # ---------- motorlar ----------
-        if b["arkaMotor"]:
+        if b.get("vKuyruk"):
+            pass
+        elif b["arkaMotor"]:
             c = (s * (r + mr * 1.15), r * .3, -h + L * .25)
             fan_motor(m, c, mr, motor * 2.3, b)
             kanat(m, "Kanat", [((s * r * .8, c[1], c[2] + .9), 2.4, .16, (0, 1, 0)), ((c[0] - s * mr * .7, c[1], c[2] + .4), 1.8, .12, (0, 1, 0))])
@@ -600,6 +610,9 @@ def ucak(t):
                                    ((s * x, KY(x) + .02, ZH(x) - .3), ara(cr, ct, oran) * .55, .13, (1, 0, 0))])
 
     # ---------- kuyruk ----------
+    if b.get("trijet"):                          # üçüncü motor kuyruk dibinde, sırtta
+        fan_motor(m, (0, r * ov + mr * .55, -h + L * .2), mr, motor * 2.3, b)
+        kutu(m, "Govde", (0, r * ov * .8, -h + L * .19), (mr * .8, mr * .9, motor * 1.5), .1)
     fh, taban = b["fin"], r * .82 * ov
     kokV = fh * (1.05 if b["tKuyruk"] else .98)
     ucV = fh * (.55 if b["tKuyruk"] else .36)
@@ -609,30 +622,39 @@ def ucak(t):
     yanF = (1, 0, 0)
 
     def F(k, kal): return ((0, taban + fh * k, ara(onZ, tepeOn, k)), ara(kokV, ucV, k), kal, yanF)
-    kanat(m, "Kuyruk", [((0, r * .25 * ov, onZ + fh * .08), kokV * 1.06, .24, yanF), F(0, .22), F(.25, .2), F(.5, .17), F(.75, .13), F(.96, .09),
-                        ((0, taban + fh * 1.02, tepeOn - ucV * .18), ucV * .72, .03, yanF)])
-    if b["sirtYuzgeci"]:
-        kanat(m, "Kuyruk", [((0, r * .96, onZ + fh * .85), fh * .9, .05, yanF), ((0, taban + fh * .27, ara(onZ, tepeOn, .27) - .1), .4, .05, yanF)])
+    if b.get("vKuyruk"):
+        fan_motor(m, (0, r + mr * .95, -h + L * .34), mr, motor * 2.4, b)
+        kutu(m, "Govde", (0, r * .9, -h + L * .34), (mr * .7, mr * .8, motor * 1.6), .1)
+        for s in (-1, 1):
+            yan = (s * .75, .66, 0)
+            kanat(m, "Kuyruk", [((s * r * .3, r * .5, -h + L * .17), fh * .55, .12, yan), ((s * (r + fh * .62), r + fh * .72, -h + L * .05), fh * .3, .05, yan)])
+    else:
+        kanat(m, "Kuyruk", [((0, r * .25 * ov, onZ + fh * .08), kokV * 1.06, .24, yanF), F(0, .22), F(.25, .2), F(.5, .17), F(.75, .13), F(.96, .09),
+                            ((0, taban + fh * 1.02, tepeOn - ucV * .18), ucV * .72, .03, yanF)])
+        if b["sirtYuzgeci"]:
+            kanat(m, "Kuyruk", [((0, r * .96, onZ + fh * .85), fh * .9, .05, yanF), ((0, taban + fh * .27, ara(onZ, tepeOn, .27) - .1), .4, .05, yanF)])
 
-    yy = kanatB * (.17 if b["tKuyruk"] else .18)
-    hv = yy * .36
-    for s in (-1, 1):
-        if b["tKuyruk"]:
-            kk0 = (0, taban + fh, tepeOn + .3)
-            kk1 = (s * yy * .92, taban + fh + .15, tepeOn - yy * .3)
-            hv = max(ucV * .85, 1.6)
-        else:
-            z = -h + kuyrukL * .5 + hv * .55
-            yu = y.bul(z - hv * .5)[3] + r * .15
-            kk0 = (s * r * .15, yu, z)
-            kk1 = (s * yy, yu + yy * .1, z - yy * max(.2, tanOk))
-        orta = tuple(ara(kk0[j], kk1[j], .5) for j in range(3))
-        kanat(m, "Kanat", [(kk0, hv, .16, (0, 1, 0)), (orta, hv * .71, .11, (0, 1, 0)), (kk1, hv * .42, .06, (0, 1, 0)),
-                           (top(kk1, (s * .25, 0, -hv * .15)), hv * .22, .02, (0, 1, 0))])
+        yy = kanatB * (.17 if b["tKuyruk"] else .18)
+        hv = yy * .36
+        for s in (-1, 1):
+            if b["tKuyruk"]:
+                kk0 = (0, taban + fh, tepeOn + .3)
+                kk1 = (s * yy * .92, taban + fh + .15, tepeOn - yy * .3)
+                hv = max(ucV * .85, 1.6)
+            else:
+                z = -h + kuyrukL * .5 + hv * .55
+                yu = y.bul(z - hv * .5)[3] + r * .15
+                kk0 = (s * r * .15, yu, z)
+                kk1 = (s * yy, yu + yy * .1, z - yy * max(.2, tanOk))
+            orta = tuple(ara(kk0[j], kk1[j], .5) for j in range(3))
+            kanat(m, "Kanat", [(kk0, hv, .16, (0, 1, 0)), (orta, hv * .71, .11, (0, 1, 0)), (kk1, hv * .42, .06, (0, 1, 0)),
+                               (top(kk1, (s * .25, 0, -hv * .15)), hv * .22, .02, (0, 1, 0))])
 
     # ---------- iniş takımı ----------
     m.on_ek = "Takim_"
     tk = .72 if t["genis"] else .42 if t["pervane"] else .55
+    if b.get("kucukJet"):
+        tk = kistir(D * .155, .24, .5)
     gz = z0 - cr * .8
 
     def takim(x, z, dingil, ustY):
@@ -802,6 +824,7 @@ for ad, f in [("araba", araba), ("tanker", tanker), ("bagaj", bagaj)]:
     if not istenen or ad in istenen:
         kaydet(f(), ad, {})
 
+exec(open(os.path.join(KOK, "blender", "ozel.py"), encoding="utf-8").read())
 exec(open(os.path.join(KOK, "blender", "dunya.py"), encoding="utf-8").read())
 for ad, f in SAHNE:
     if not istenen or ad in istenen:

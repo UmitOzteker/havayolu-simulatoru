@@ -13,7 +13,9 @@ Unity ile yapılmış bir havayolu yönetim oyunu.
 - Motor, kalkış, iniş, anons, telsiz ve alarm sesleri
 - Kule ve yer operasyonu: iniş, geri itme, taksi ve kalkış izinleri; yakıt, bagaj, ikram ve temizlik araçları
 - Acil çağrılarda uçağın havadaki canlı görüntüsü
-- Yeni pistler, helikopter pisti ve geliştirdikçe büyüyen terminal
+- Yeni pistler, helikopter hangarı ve geliştirdikçe büyüyen terminal
+- VIP filo: 31 helikopter ve iş jeti satın al, özel işlere gönder
+- Sponsorluk: sponsor anlaşmaları ve kendi sponsorlukların
 
 ## Modeller
 

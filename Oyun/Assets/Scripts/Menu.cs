@@ -16,7 +16,7 @@ public partial class Oyun
     readonly Queue<Action> isler = new Queue<Action>();
     void Yap(Action a) => isler.Enqueue(a);
     readonly List<Rect> uiAlanlari = new List<Rect>();
-    readonly Vector2[] kaydirma = new Vector2[10];
+    readonly Vector2[] kaydirma = new Vector2[12];
 
     // başlangıç
     bool baslangic = true, devamVar;
@@ -263,15 +263,15 @@ public partial class Oyun
 
     void SolMenu()
     {
-        (int no, string ad, string simge)[] m = { (0, "Rotalar", "i_rota"), (1, "Filo", "i_ucak"), (3, "Ekip", "i_ekip"), (4, "Üs", "i_bina"), (5, "Finans", "i_grafik"), (8, "Ayarlar", "i_ayar") };
-        GUI.Box(Alan(14, 78, 86, m.Length * 68 + 14), GUIContent.none, kutu);
+        (int no, string ad, string simge)[] m = { (0, "Rotalar", "i_rota"), (1, "Filo", "i_ucak"), (3, "Ekip", "i_ekip"), (4, "Üs", "i_bina"), (5, "Finans", "i_grafik"), (9, "VIP", "star"), (10, "Sponsor", "i_sponsor"), (8, "Ayarlar", "i_ayar") };
+        GUI.Box(Alan(14, 78, 86, m.Length * 59 + 14), GUIContent.none, kutu);
         for (int i = 0; i < m.Length; i++)
         {
             int no = m[i].no;
             bool secili = panel == no || (no == 1 && panel == 2) || (no == 5 && panel == 6);
-            var r = new Rect(21, 85 + i * 68, 72, 64);
+            var r = new Rect(21, 85 + i * 59, 72, 56);
             if (GUI.Button(r, m[i].ad, secili ? menuS : menuD)) PanelAc(no);
-            Simge(new Rect(r.x + 23, r.y + 10, 26, 26), m[i].simge, secili ? "#ffffff" : Soluk_);
+            Simge(new Rect(r.x + 24, r.y + 7, 24, 24), m[i].simge, secili ? "#ffffff" : Soluk_);
             if (no == 3 && Sirket.EkipEksik()) Simge(new Rect(r.xMax - 16, r.y + 4, 12, 12), "i_nokta", "#e0463f");
         }
     }
@@ -299,7 +299,7 @@ public partial class Oyun
         GUILayout.EndArea();
     }
 
-    static readonly string[] PanelAdlari = { "Rotalar", "Filo", "Uçak al", "Ekip", "Üs", "Finans", "Rakipler", "Haberler", "Ayarlar" };
+    static readonly string[] PanelAdlari = { "Rotalar", "Filo", "Uçak al", "Ekip", "Üs", "Finans", "Rakipler", "Haberler", "Ayarlar", "VIP filo", "Sponsorluk" };
     void SagPanel(float W, float H)
     {
         GUILayout.BeginArea(Alan(W - PanelGenislik - 14, 78, PanelGenislik, H - 92), kutu);
@@ -319,6 +319,8 @@ public partial class Oyun
             case 6: if (Geri("Finans")) Yap(() => panel = 5); RakipEkrani(); break;
             case 7: Haberler(); break;
             case 8: Ayarlar(); break;
+            case 9: VipEkrani(); break;
+            case 10: SponsorEkrani(); break;
         }
         GUILayout.EndScrollView();
         GUILayout.EndArea();

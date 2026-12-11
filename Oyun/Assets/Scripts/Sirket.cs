@@ -39,6 +39,10 @@ public class Durumu
     public List<Olay> olaylar = new List<Olay>();
     public List<Ortak> ortaklar = new List<Ortak>();
     public double hGelir; public double[] hGider = new double[9];
+    public List<OzelArac> ozelFilo = new List<OzelArac>();
+    public List<VipIs> isler = new List<VipIs>();
+    public List<Sponsor> sponsorlar = new List<Sponsor>(), teklifler = new List<Sponsor>();
+    public List<string> destekler = new List<string>();
     public string Imza() => ad + kod + kuyruk + serit + logo + logoDosya;
 }
 
@@ -513,9 +517,7 @@ public static partial class Sirket
             for (int i = 0; i < 7; i++) { double v = e.kalem[i] * f * (i >= 3 && i != 4 ? gurultu : 1); if (i == 1) v = e.kalem[i] / 7 * (1 - cr * .5); Harca(i, v); gider += v; }
             r.hPax += (e.yolcuE + e.yolcuB) * f * gurultu; r.hKap += (e.kapE + e.kapB) * f; r.hKar += gelir - gider;
         }
-        // helikopter transfer seferleri
-        double heli = S.usler.Sum(b => Seviye(b)[Sira("heli")]) * 16000 * (.8 + S.itibar / 200);
-        S.hGelir += heli; S.nakit += heli;
+        OzelGun();
         // sabit giderler
         Harca(1, (S.pilotlar.Sum(x => x.maas) + S.kabin * 550) / 7);
         foreach (var p in S.filo) { if (p.kira) Harca(7, p.aylik / 30.4); Harca(8, p.deger * .001 / 30.4 + 2200); }
@@ -539,7 +541,7 @@ public static partial class Sirket
         double otp = legs > 0 ? Sinir(1 - rotar / legs - iptal / legs * .5, 0, 1) : .9;
         S.dakiklik = S.dakiklik * .9 + otp * .1;
         double yas = S.filo.Count > 0 ? S.filo.Average(p => p.yas) : 8;
-        double hedef = Sinir(52 + (Herhangi("lounge") > 0 ? 2 : 0) + (Herhangi("sim") > 0 ? 2 : 0) - (S.usler.Any(KapiYetersiz) ? 3 : 0) + ServisR[S.servis] + (S.dakiklik - .82) * 110 + (yas < 6 ? 5 : yas > 14 ? -6 : 0), 5, 98);
+        double hedef = Sinir(52 + (Herhangi("lounge") > 0 ? 2 : 0) + (Herhangi("sim") > 0 ? 2 : 0) - (S.usler.Any(KapiYetersiz) ? 3 : 0) + ServisR[S.servis] + DestekToplam * .8 + (S.dakiklik - .82) * 110 + (yas < 6 ? 5 : yas > 14 ? -6 : 0), 5, 98);
         S.itibar += (hedef - S.itibar) * .03 - (legs > 0 ? iptal / legs * 3 : 0); S.itibar = Sinir(S.itibar, 1, 99);
         if (S.gun % 7 == 3 && EkipEksik()) HaberEkle("Ekip eksiği yüzünden bazı seferler iptal ediliyor. Ekip ekranından işe alım yapın.", true, true);
         if (S.gun % 7 == 0) HaftaKapat();

@@ -48,7 +48,7 @@ public partial class Oyun
         trafikSayac -= Time.deltaTime;
         if (trafikSayac > 0 || Ucak.hepsi.Count(u => u.yabanci != null) >= TrafikSayisi) return;
         trafikSayac = 6;
-        var dolu = new HashSet<int>(Ucak.hepsi.Select(u => u.kapi));
+        var dolu = new HashSet<int>(Ucak.hepsi.Where(u => !u.ozel).Select(u => u.kapi));
         var bos = Enumerable.Range(0, Havalimani.KapiSayisi).Where(i => !dolu.Contains(i)).ToList();
         if (bos.Count == 0) return;
         TrafikEkle(bos[bos.Count - 1], UnityEngine.Random.value < .4f);

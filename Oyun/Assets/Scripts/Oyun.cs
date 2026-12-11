@@ -35,6 +35,7 @@ public partial class Oyun : MonoBehaviour
 
         test = Environment.GetCommandLineArgs().Contains("-cekim");
         Meydan.Yukle();
+        OzelTip.Yukle();
         Sirket.KayitYolu = Path.GetFullPath(Path.Combine(Application.dataPath, "../..", test ? "kayit-test.json" : "kayit.json"));
         Logo.Klasor = Path.GetFullPath(Path.Combine(Application.dataPath, "../..", "logolar"));
         Sirket.Bildir = Duyur;
@@ -70,7 +71,8 @@ public partial class Oyun : MonoBehaviour
         string us = Us;
         var seviye = S == null ? new int[Tesis.Hepsi.Length] : Sirket.Seviye(us);
         var insaat = S == null ? new List<Insaat>() : S.insaatlar.Where(x => x.us == us).ToList();
-        string imza = us + string.Join(",", seviye) + "|" + string.Join(",", insaat.Select(x => x.tesis + ":" + (S.gun - x.bas) * 10 / Mathf.Max(1, x.bit - x.bas)));
+        Havalimani.SponsorAdlari = S == null ? new List<string>() : S.sponsorlar.Select(x => x.ad).ToList();
+        string imza = us + string.Join(",", seviye) + string.Join(",", Havalimani.SponsorAdlari) + "|" + string.Join(",", insaat.Select(x => x.tesis + ":" + (S.gun - x.bas) * 10 / Mathf.Max(1, x.bit - x.bas)));
         if (imza != meydanImza)
         {
             meydanImza = imza;
@@ -80,7 +82,6 @@ public partial class Oyun : MonoBehaviour
         }
 
         var marka = S ?? Taslak();
-        HeliKur(S == null ? 0 : seviye[Array.FindIndex(Tesis.Hepsi, t => t.Kod == "heli")], marka);
         string boya = (S == null ? "vitrin" : us) + marka.ad + marka.kod + marka.kuyruk + marka.serit + marka.logo + marka.logoDosya;
         if (boya != boyaImza || !ucakKok)
         {
@@ -92,20 +93,21 @@ public partial class Oyun : MonoBehaviour
             Ucak.hepsi.Clear(); System.Array.Clear(Ucak.pistte, 0, Ucak.pistte.Length); takip = null;
             ucakKok = new GameObject("Ucaklar").transform;
         }
+        OzelSahneKur(marka);
         if (S == null) { Vitrin(marka); return; }
 
         // kapıda gösterilecek uçaklar: bu üsse bağlı hatlardakiler, sonra boştakiler
         bool Burada(Plane p) { var r = Sirket.HatBul(p.rota); return r != null ? (r.a == us || r.b == us) : usNo % S.usler.Count == 0; }
         var liste = S.filo.Where(p => p.durum == "ok" && Burada(p)).OrderBy(p => p.rota == 0 ? 1 : 0).Take(Havalimani.KapiSayisi).ToList();
 
-        foreach (var u in Ucak.hepsi.Where(x => x.yabanci == null).ToList())
+        foreach (var u in Ucak.hepsi.Where(x => x.yabanci == null && !x.ozel).ToList())
             if (!liste.Any(p => p.id == u.id && p.rota == u.rota)) { Ucak.hepsi.Remove(u); if (takip == u) takip = null; Destroy(u.transform.parent.gameObject); }
 
-        var dolu = new HashSet<int>(Ucak.hepsi.Where(u => u.yabanci == null).Select(u => u.kapi));
+        var dolu = new HashSet<int>(Ucak.hepsi.Where(u => u.yabanci == null && !u.ozel).Select(u => u.kapi));
         int yeni = 0;
         foreach (var p in liste)
         {
-            if (Ucak.hepsi.Any(u => u.id == p.id && u.yabanci == null)) continue;
+            if (Ucak.hepsi.Any(u => u.id == p.id && u.yabanci == null && !u.ozel)) continue;
             int kapi = Enumerable.Range(0, Havalimani.KapiSayisi).First(i => !dolu.Contains(i)); dolu.Add(kapi);
             TrafikKapiBosalt(kapi);
             var u = Ucak.Olustur(ucakKok, p.T, kapi, S, p.reg);
@@ -137,22 +139,6 @@ public partial class Oyun : MonoBehaviour
                 u.enabled = false;
             }
         }
-    }
-
-    Transform heliKok;
-    string heliImza = "";
-    readonly List<Helikopter> helikopterler = new List<Helikopter>();
-    void HeliKur(int adet, Durumu marka)
-    {
-        string imza = adet + marka.kuyruk;
-        if (heliKok && imza == heliImza) return;
-        heliImza = imza;
-        if (heliKok) Destroy(heliKok.gameObject);
-        helikopterler.Clear();
-        heliKok = new GameObject("Helikopterler").transform;
-        Helikopter.Olustur(heliKok, new Vector3(0, 95, 300), Yapi.Mat("#c0392b", .5f), "HABER", true);
-        for (int i = 0; i < adet; i++)
-            helikopterler.Add(Helikopter.Olustur(heliKok, Havalimani.HeliYeri(i) + Vector3.up * .25f, Yapi.Mat(marka.kuyruk, .55f), "Helikopter " + (i + 1), false));
     }
 
     // başlangıç ekranının arkasında örnek uçaklar
@@ -190,7 +176,9 @@ public partial class Oyun : MonoBehaviour
         if (kirli) Esle();
         OnizlemeGuncelle();
         KucukResimler();
+        OzelResimler();
         TrafikGuncelle();
+        OzelSahneGuncelle();
         KonusmaGuncelle();
         CanliGuncelle();
         Seslendirme.Guncelle();
@@ -422,25 +410,50 @@ public partial class Oyun : MonoBehaviour
             }
             yaw = 205; pitch = 24; uzaklik = 400; yield return Al("41_kara");
             Time.timeScale = 4; yield return new WaitForSecondsRealtime(9);
-            odak = Havalimani.HeliYeri(0) + new Vector3(20, 12, 0); yaw = 150; pitch = 12; uzaklik = 95; yield return Al("42_heli");
-            // kule sende iken tam bir helikopter turu
-            Ucak.kuleElle = true; var gorulen = new HashSet<string>(); int izin = 0;
-            foreach (var h in helikopterler) h.sayac = 0;
-            float son = Time.unscaledTime + 32;
-            while (Time.unscaledTime < son)
+            saat = 22; odak = new Vector3(0, 8, 80); yaw = 20; pitch = 18; uzaklik = 300; yield return Al("43_asama_gece"); saat = 13;
+            Array.Copy(eski, sv, eski.Length); kirli = true; Time.timeScale = 1; Gorunum(0);
+        }
+        // VIP filo: al, göreve gönder, kuleden yönet, sponsorluk
+        {
+            S.nakit += 600e6; S.itibar = 80; usNo = 0;
+            foreach (var kod in new[] { "R66", "H145", "AW139", "MI17", "KA32", "G650", "SF50", "F8X" }) Sirket.OzelAl(OzelTip.Bul[kod]);
+            panel = 9; vipSekme = 2; vipTur = 0; yield return new WaitForSecondsRealtime(2); yield return Al("50_vip_al_heli");
+            vipTur = 1; yield return new WaitForSecondsRealtime(2); yield return Al("51_vip_al_jet");
+            vipSekme = 0; yield return Al("52_vip_isler");
+            vipSekme = 1; yield return new WaitForSecondsRealtime(2); yield return Al("53_vip_filo");
+            panel = -1; kirli = true; Time.timeScale = 1; takip = null; odak = new Vector3(0, 4, -20); yaw = 8; pitch = 30; uzaklik = 330; saat = 13; yield return Al("54_apron");
+            odak = new Vector3(110, 4, -28); yaw = -25; pitch = 18; uzaklik = 100; yield return Al("55_helikopterler");
+            odak = new Vector3(-130, 4, -28); yaw = 25; pitch = 20; uzaklik = 130; yield return Al("56_jetler");
+            int gonderilen = 0;
+            foreach (var a in S.ozelFilo) { var i = S.isler.FirstOrDefault(x => Sirket.Uygun(a, x)); if (i != null) { Sirket.IseGonder(a, i); if (a.bitis > 0) { gonderilen++; a.bitis = S.gun + 3; } } }
+            Ucak.kuleElle = true; var izinler = new Dictionary<string, int>(); var haller = new HashSet<string>();
+            void Say(string k) { izinler.TryGetValue(k, out var n); izinler[k] = n + 1; }
+            float bit = Time.unscaledTime + 55; bool dondu = false; int kare = 0;
+            while (Time.unscaledTime < bit)
             {
                 Time.timeScale = 6;
-                foreach (var h in helikopterler)
+                if (!dondu && Time.unscaledTime > bit - 38) { for (int i = 0; i < 4; i++) Sirket.Gun(); dondu = true; }
+                foreach (var h in helikopterler) { haller.Add(h.hal.ToString()); if (h.IzinIstiyor && h.bekleme > 4) { h.IzinVer(); Say("heli"); } }
+                foreach (var u in Ucak.hepsi.ToList())
                 {
-                    gorulen.Add(h.hal.ToString());
-                    if (h.IzinIstiyor && h.bekleme > 5) { h.IzinVer(); izin++; }
+                    if (u.ozel) haller.Add("jet-" + u.durum);
+                    if (u.Istek == Ucak.Izin.Yok || u.bekleme < 3) continue;
+                    if (u.Istek == Ucak.Izin.Inis) { if (Ucak.BosPist() >= 0) { u.InisIzni(Ucak.BosPist()); if (u.ozel) Say("jet-inis"); } }
+                    else if (u.Istek == Ucak.Izin.GeriItme) u.GeriItmeIzni();
+                    else if (u.Istek == Ucak.Izin.Taksi) { u.TaksiIzni(0); if (u.ozel) Say("jet-taksi"); }
+                    else if (u.durum == Durum.Kalkis || !Ucak.pistte[u.pist]) { u.KalkisIzni(); if (u.ozel) Say("jet-kalkis"); }
                 }
+                if (Time.unscaledTime > bit - 55 + 6 + kare * 6 && kare < 2) yield return Al("57_gorev_" + kare++);
                 yield return null;
             }
             Ucak.kuleElle = false; Time.timeScale = 1;
-            Debug.Log($"TEST heli izin={izin} haller={string.Join(",", gorulen)}");
-            saat = 22; odak = new Vector3(0, 8, 80); yaw = 20; pitch = 18; uzaklik = 300; yield return Al("43_asama_gece"); saat = 13;
-            Array.Copy(eski, sv, eski.Length); kirli = true; Time.timeScale = 1; Gorunum(0);
+            Debug.Log($"TEST vip arac={S.ozelFilo.Count} gonderilen={gonderilen} bosta={S.ozelFilo.Count(a => a.bitis == 0)} ilan={S.isler.Count} " + string.Join(" ", izinler.Select(x => x.Key + "=" + x.Value)) + " haller=" + string.Join(",", haller));
+            Sirket.TeklifYenile(); panel = 10; yield return Al("58_sponsor");
+            foreach (var t in S.teklifler.ToList()) Sirket.SponsorKabul(t);
+            Sirket.Destekle(0);
+            double once_ = S.nakit; for (int i = 0; i < 7; i++) Sirket.Gun();
+            Debug.Log($"TEST sponsor adet={S.sponsorlar.Count} destek={S.destekler.Count} teklif={S.teklifler.Count}");
+            panel = -1; kirli = true; Gorunum(0); yield return new WaitForSecondsRealtime(1); yield return Al("59_tabelalar");
         }
         panel = 4; yield return Al("08_us");
         panel = 5; yield return Al("09_finans");

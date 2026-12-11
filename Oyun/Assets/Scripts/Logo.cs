@@ -88,6 +88,7 @@ public static class Logo
                 return Kutuda(x, y, 7, 5, 18, 32) && !(Kutuda(x, y, 11, 9, 4, 4) || Kutuda(x, y, 18, 9, 4, 4) || Kutuda(x, y, 11, 17, 4, 4) || Kutuda(x, y, 18, 17, 4, 4) || Kutuda(x, y, 13, 28, 6, 9))
                     || Kutuda(x, y, 26, 18, 9, 19) && !(Kutuda(x, y, 29, 22, 3, 3) || Kutuda(x, y, 29, 28, 3, 3)) || Kutuda(x, y, 3, 36, 34, 2.5f);
             case "i_grafik": return Kutuda(x, y, 6, 22, 7, 13) || Kutuda(x, y, 17, 6, 7, 29) || Kutuda(x, y, 28, 15, 7, 20) || Kutuda(x, y, 3, 36, 34, 2.5f);
+            case "i_sponsor": return Uzak(x, y, 20, 20) < 17 && Uzak(x, y, 20, 20) > 13 || Uzak(x, y, 20, 20) < 6;
             case "i_ayar":
                 {
                     float dx = x - 20, dy = y - 20, d = Mathf.Sqrt(dx * dx + dy * dy);

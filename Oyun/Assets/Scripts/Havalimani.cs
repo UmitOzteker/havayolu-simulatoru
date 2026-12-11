@@ -7,8 +7,8 @@ public static class Havalimani
     public const int KapiSayisi = 7;
     public const float KapiAralik = 52f, PistZ = -70f, TaksiZ = -8f, ParkZ = 34f, TerminalZ = 64f;
     public static int PistSayisi = 1;
+    public static List<string> SponsorAdlari = new List<string>();
     public static int Asama;                       // terminalin gelişme aşaması (0-3)
-    public static Vector3 HeliYeri(int i) => new Vector3(-345 + i * 40, 0, 92);
     static int Kacinci(string kod) => System.Array.FindIndex(Tesis.Hepsi, t => t.Kod == kod);
     // tesis geliştirdikçe ana bina büyür (baştaki terminal seviyesi sayılmaz)
     public static int AsamaBul(int[] seviye)
@@ -62,6 +62,7 @@ public static class Havalimani
 
         Terminal(kok, ad);
         for (int i = 0; i < KapiSayisi; i++) Kapi(kok, i, sari);
+        Tabelalar(kok);
         Kule(kok, new Vector3(-250, 0, 70));
         Hangar(kok, new Vector3(260, 0, 62));
         Cevre(kok);
@@ -80,7 +81,7 @@ public static class Havalimani
             case "gates": return new Vector3(seviye <= 1 ? -218 : 214, 0, 70);
             case "hangar": return new Vector3(seviye <= 1 ? 350 : 425, 0, 40);
             case "lounge": return new Vector3(-125, Asama == 0 ? 10.8f : 19, TerminalZ + 17);
-            case "heli": return HeliYeri(seviye - 1);
+            case "heli": return new Vector3(-345 + (seviye - 1) * 40, 0, 88);
             case "cargo": return new Vector3(-355, 0, 45);
             case "academy": return new Vector3(-160, 0, 162);
             case "fuel": return new Vector3(-330, 0, 158);
@@ -101,7 +102,7 @@ public static class Havalimani
             case "cargo": return new Vector2(80, 34);
             case "fuel": return new Vector2(60, 30);
             case "hotel": return new Vector2(46, 22);
-            case "heli": return new Vector2(26, 26);
+            case "heli": return new Vector2(30, 22);
             default: return new Vector2(48, 26);
         }
     }
@@ -146,12 +147,8 @@ public static class Havalimani
         var boy = TesisBoyu(kod); float tabela = 18;
         if (kod == "heli")
         {
-            Yapi.Silindir(kok, p + Vector3.up * .12f, 28, .2f, Yapi.Mat("#4a4f56", .1f), Vector3.up);
-            var beyaz = Yapi.Mat("#e9ecee", .1f);
-            foreach (float x in new[] { -3.5f, 3.5f }) Yapi.Kutu(kok, p + new Vector3(x, .25f, 0), new Vector3(1.6f, .06f, 11), beyaz);
-            Yapi.Kutu(kok, p + new Vector3(0, .25f, 0), new Vector3(7, .06f, 1.6f), beyaz);
-            for (int k = 0; k < 12; k++)
-                Yapi.Kure(kok, p + Quaternion.Euler(0, k * 30, 0) * new Vector3(0, .5f, 13), .7f, PistLambaMat);
+            Yapi.Kutu(kok, p + new Vector3(0, .08f, 4), new Vector3(30, .1f, 22), Yapi.Mat("#8d9297", .1f));
+            var h = Model(kok, "hangar", p); h.localScale = Vector3.one * .42f;
             return;
         }
         if (kod == "fuel")
@@ -344,6 +341,21 @@ public static class Havalimani
         if (Asama >= 3) ModelDosyasi.Ekle(kok, "taht");
         var yer = Asama == 0 ? new Vector3(0, 12.4f, TerminalZ + 6.4f) : new Vector3(0, 22.2f, TerminalZ + 7.4f);
         Yapi.Yazi(kok, yer, Quaternion.identity, (ad + " HAVALİMANI").ToUpper(Meydan.Tr), Mathf.Min(Asama == 0 ? 2.5f : 3.4f, (Asama == 0 ? 100f : 130f) / (ad.Length + 11)), Color.white);
+    }
+
+    // sponsor adları terminalin çatısında
+    static void Tabelalar(Transform kok)
+    {
+        float[] x = { 105, -178, 153 };
+        string[] renk = { "#1f5fd6", "#c0392b", "#1e8449" };
+        float y = Asama == 0 ? 13.5f : 22.5f;
+        for (int i = 0; i < SponsorAdlari.Count && i < 3; i++)
+        {
+            var p = new Vector3(x[i], y, TerminalZ + 7);
+            Yapi.Kutu(kok, p, new Vector3(38, 6, .6f), Yapi.Mat(renk[i], .3f));
+            foreach (float s in new[] { -14f, 14f }) Yapi.Kutu(kok, p + new Vector3(s, -4.5f, .4f), new Vector3(.5f, 3.4f, .5f), Yapi.Mat("#b8c0c7", .5f));
+            Yapi.Yazi(kok, p + new Vector3(0, 0, -.45f), Quaternion.identity, SponsorAdlari[i].ToUpper(Meydan.Tr), Mathf.Min(3.4f, 60f / SponsorAdlari[i].Length), Color.white);
+        }
     }
 
     static void Kapi(Transform kok, int i, Material sari)
