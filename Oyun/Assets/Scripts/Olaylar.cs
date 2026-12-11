@@ -18,7 +18,7 @@ public class Karar
 public static partial class Sirket
 {
     static bool Sans(double p) => Rnd() < p;
-    static void Ode(double x, int kalem = 8) => Harca(kalem, x);
+    public static void Ode(double x, int kalem = 8) => Harca(kalem, x);
     static void Puan(double x) => S.itibar = Math.Max(1, Math.Min(99, S.itibar + x));
     static void Ariza(OlayBaglam c, int gun, double bedel, double hasar = 0, string ad = "Arıza onarımı")
     {

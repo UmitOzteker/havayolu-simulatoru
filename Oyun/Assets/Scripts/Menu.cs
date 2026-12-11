@@ -205,6 +205,7 @@ public partial class Oyun
         AltDugmeler(W, H);
         if (panel != 2 && panel != 3) KalkisTablosu(W, H);
         Altyazi(W, H);
+        KulePaneli(W, H);
         if (panel == 2) PazarPenceresi(W, H);
         else if (panel == 3) EkipPenceresi(W, H);
         else if (panel >= 0) SagPanel(W, H);
@@ -248,7 +249,8 @@ public partial class Oyun
         var son = S.haftalar.LastOrDefault();
         GUI.Label(new Rect(W / 2 - 160, 13, 240, 32), Y(Sirket.Para(S.nakit), S.nakit >= 0 ? Iyi : Kotu), baslik);
         GUI.Label(new Rect(W / 2 - 160, 44, 200, 20), son == null ? "ilk hafta" : "haftalık " + KarYazi(son.kar), soluk);
-        GUI.Label(new Rect(W / 2 + 60, 29, 190, 22), Sirket.Tarih(S.gun).ToString("d MMMM yyyy", Meydan.Tr), yazi);
+        GUI.Label(new Rect(W / 2 + 60, 18, 190, 22), Sirket.Tarih(S.gun).ToString("d MMMM yyyy", Meydan.Tr), yazi);
+        GUI.Label(new Rect(W / 2 + 60, 40, 190, 22), "Saat <b>" + SaatYazi(0) + "</b>", kalin);
 
         float bx = W - 246;
         if (SimgeDugme(new Rect(bx - 56, 21, 40, 38), "i_zil", panel == 7)) PanelAc(7);

@@ -17,12 +17,61 @@ public partial class Ucak : MonoBehaviour
     int hedef;
     readonly List<Transform> yolcular = new List<Transform>();
     readonly List<float> yolcuT = new List<float>();
-    Transform yakit, bagaj, itici;
-    float yakitK, bagajK;
+    Transform itici;
     Light flas;
     GameObject flasTop;
 
-    public static Ucak pisttekI;   // aynı anda pistte tek uçak
+    public static readonly Ucak[] pistte = new Ucak[3];   // her pistte aynı anda tek uçak
+    public int pist;
+    public static int BosPist()
+    {
+        for (int i = 0; i < Havalimani.PistSayisi; i++) if (!pistte[i]) return i;
+        return -1;
+    }
+    public void PistiBirak() { for (int i = 0; i < pistte.Length; i++) if (pistte[i] == this) pistte[i] = null; }
+    float PZ => Havalimani.PistKonum(pist);
+
+    // ---------- kule ve yer hizmeti ----------
+    public static bool kuleElle, yerElle;      // izinler / araçlar oyuncuda mı
+    public enum Izin { Yok, Inis, GeriItme, Taksi, Kalkis }
+    public Izin sonIstek;
+    public float bekleme, sustur, ekSure;
+    public bool gecikti, pasGeciyor, yakitSorusu, soruIstegi;
+    public int soru = -1;
+    public readonly int[] hizmet = new int[4];          // 0 bekliyor, 1 sürüyor, 2 tamam
+    public readonly float[] hizmetKalan = new float[4];
+    static readonly float[] HizmetSuresi = { 28, 22, 18, 14 };
+    bool taksiIzni, kalkisIzni, geriIzni;
+    bool Bizim => yabanci == null;
+
+    public Izin Istek
+    {
+        get
+        {
+            if (!kuleElle) return Izin.Yok;
+            if (durum == Durum.Uzakta) return sayac <= 0 && !ucusTamam ? Izin.Inis : Izin.Yok;
+            if (durum == Durum.Bekliyor) return Izin.Kalkis;
+            if (durum == Durum.Kalkis) return kalkisIzni ? Izin.Yok : Izin.Kalkis;
+            if (!Bizim) return Izin.Yok;
+            if (durum == Durum.Binis) return sayac <= 0 && !geriIzni ? Izin.GeriItme : Izin.Yok;
+            return durum == Durum.TaksiGidis && !taksiIzni ? Izin.Taksi : Izin.Yok;
+        }
+    }
+    public bool YerdeBekliyor => yerElle && Bizim && durum == Durum.Hizmet;
+
+    public void InisIzni(int i) { if (durum != Durum.Uzakta || pistte[i]) return; pist = i; Gec(Durum.Yaklasma); }
+    public void GeriItmeIzni() { geriIzni = true; }
+    public void TaksiIzni(int i) { pist = i; taksiIzni = true; YolKur(); }
+    public void PisteGir() { if (durum == Durum.Bekliyor && !pistte[pist]) Gec(Durum.Kalkis); }
+    public void KalkisIzni() { if (durum == Durum.Bekliyor) { if (pistte[pist]) return; Gec(Durum.Kalkis); } kalkisIzni = true; }
+    public void PasGec() { pasGeciyor = true; }
+    public void HizmetBaslat(int i)
+    {
+        if (durum != Durum.Hizmet || hizmet[i] != 0) return;
+        hizmet[i] = 1; hizmetKalan[i] = HizmetSuresi[i];
+        AracEkle(i);
+    }
+    public void BinisBaslat() { if (durum == Durum.Hizmet) Gec(Durum.Binis); }
     public static readonly List<Ucak> hepsi = new List<Ucak>();
 
     // ---------- model ----------
@@ -39,7 +88,7 @@ public partial class Ucak : MonoBehaviour
         hepsi.Add(u);
         return u;
     }
-    void OnDestroy() { hepsi.Remove(this); }
+    void OnDestroy() { hepsi.Remove(this); PistiBirak(); }
 
     // ---------- ses ----------
     public AudioSource motorSesi;
@@ -102,12 +151,13 @@ public partial class Ucak : MonoBehaviour
     void Gec(Durum d)
     {
         durum = d;
-        float pz = Havalimani.PistZ, tz = Havalimani.TaksiZ;
+        float pz = PZ, tz = Havalimani.TaksiZ;
         switch (d)
         {
-            case Durum.Uzakta: Gorunur(false); sayac = Random.Range(18f, 45f); break;
+            case Durum.Uzakta: Gorunur(false); sayac = Random.Range(30f, 70f); break;
             case Durum.Yaklasma:
-                Gorunur(true); pisttekI = this; hiz = 68;
+                Gorunur(true); pistte[pist] = this; hiz = 68; pasGeciyor = false;
+                pz = PZ;
                 transform.position = new Vector3(900, 130, pz);
                 transform.rotation = Quaternion.Euler(0, -90, 0);
                 break;
@@ -116,22 +166,29 @@ public partial class Ucak : MonoBehaviour
                 Yol(new Vector3(-252, 0, pz + 12), new Vector3(-250, 0, tz - 12), new Vector3(-238, 0, tz), new Vector3(X - 14, 0, tz),
                     new Vector3(X - 4, 0, tz + 4), new Vector3(X, 0, tz + 16), Park);
                 break;
-            case Durum.YolcuIniyor: sayac = 16; YolcuKur(); break;
-            case Durum.Hizmet: sayac = 14; Araclar(); break;
-            case Durum.Binis: sayac = 28; YolcuKur(); if (etkiSesi) etkiSesi.PlayOneShot(Ses.Anons, .35f); break;
+            case Durum.YolcuIniyor: sayac = 22; YolcuKur(); break;
+            case Durum.Hizmet:
+                sayac = 20; AraclariKaldir(); soru = -1; ekSure = 0; yakitSorusu = false;
+                for (int i = 0; i < 4; i++) hizmet[i] = 0;
+                if (yerElle && Bizim) soruIstegi = Random.value < .45f;
+                else for (int i = 0; i < 4; i++) AracEkle(i);
+                break;
+            case Durum.Binis: AraclariKaldir(); geriIzni = false; sayac = 34; YolcuKur(); if (etkiSesi) etkiSesi.PlayOneShot(Ses.Anons, .35f); break;
             case Durum.Geriitme:
                 Yol(new Vector3(X, 0, tz + 20), new Vector3(X - 5, 0, tz + 7), new Vector3(X - 20, 0, tz));
                 break;
             case Durum.TaksiGidis:
-                Yol(new Vector3(258, 0, tz), new Vector3(269, 0, tz - 9), new Vector3(270, 0, pz + 26));
+                taksiIzni = !kuleElle || !Bizim; YolKur();
                 break;
             case Durum.Kalkis:
-                gurledi = false;
-                pisttekI = this; hiz = 8;
+                gurledi = false; kalkisIzni = !kuleElle;
+                pistte[pist] = this; hiz = 8;
                 Yol(new Vector3(272, 0, pz + 8), new Vector3(286, 0, pz), new Vector3(255, 0, pz));
                 break;
         }
     }
+
+    void YolKur() => Yol(new Vector3(258, 0, Havalimani.TaksiZ), new Vector3(269, 0, Havalimani.TaksiZ - 9), new Vector3(270, 0, PZ + 26));
 
     // noktaları sırayla izler; bitince true
     bool Surus(float v, float donus, bool geri = false)
@@ -161,7 +218,7 @@ public partial class Ucak : MonoBehaviour
     void Update()
     {
         float dt = Time.deltaTime;
-        float pz = Havalimani.PistZ;
+        float pz = PZ;
         MotorSesi();
         if (flasTop) flas.intensity = durum != Durum.Bosta && (durum >= Durum.Geriitme || durum <= Durum.TaksiGelis) && Mathf.Repeat(Time.time, 1.1f) < .12f ? 3 : 0;
         Vector3 p = transform.position;
@@ -169,11 +226,19 @@ public partial class Ucak : MonoBehaviour
         {
             case Durum.Uzakta:
                 sayac -= dt;
-                if (sayac <= 0 && pisttekI == null) Gec(Durum.Yaklasma);
+                if (sayac <= 0 && !kuleElle && BosPist() >= 0) { pist = BosPist(); Gec(Durum.Yaklasma); }
                 break;
             case Durum.Yaklasma:
                 {
                     float x = p.x - hiz * dt;
+                    if (pasGeciyor)
+                    {
+                        transform.position = new Vector3(x, p.y + 17 * dt, pz);
+                        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(-11, -90, 0), 20 * dt);
+                        if (x < 0) PistiBirak();
+                        if (x < -700) { PistiBirak(); Gec(Durum.Uzakta); sayac = 15; }
+                        break;
+                    }
                     float k = Mathf.InverseLerp(270, 900, x);
                     transform.position = new Vector3(x, 130 * k * Mathf.SmoothStep(0, 1, Mathf.Min(1, k * 4)), pz);
                     transform.rotation = Quaternion.Euler(x < 310 ? -5 : 2, -90, 0);
@@ -183,7 +248,7 @@ public partial class Ucak : MonoBehaviour
             case Durum.Inis:
                 hiz = Mathf.Max(16, hiz - 6f * dt);
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, -90, 0), 6 * dt);
-                if (Surus(hiz, 6)) { pisttekI = null; Gec(Durum.TaksiGelis); }
+                if (Surus(hiz, 6)) { PistiBirak(); Gec(Durum.TaksiGelis); }
                 break;
             case Durum.TaksiGelis:
                 if (!OndeUcakVar() && Surus(hedef >= 5 ? 7 : 17, 60)) { transform.rotation = Quaternion.identity; Gec(Durum.YolcuIniyor); }
@@ -193,12 +258,20 @@ public partial class Ucak : MonoBehaviour
                 if (sayac <= 0) Gec(Durum.Hizmet);
                 break;
             case Durum.Hizmet:
-                sayac -= dt; AracHareket(sayac > 5);
+                AracHareket(dt);
+                ekSure = Mathf.Max(0, ekSure - dt);
+                if (yerElle && Bizim)
+                {
+                    for (int i = 0; i < 4; i++)
+                        if (hizmet[i] == 1 && (hizmetKalan[i] -= dt) <= 0) hizmet[i] = 2;
+                    break;
+                }
+                sayac -= dt;
                 if (sayac <= 0) Gec(Durum.Binis);
                 break;
             case Durum.Binis:
-                sayac -= dt; Yolcular(true); AracHareket(false);
-                if (sayac <= 0 && TaksiBos()) { Temizle(); Gec(Durum.Geriitme); }
+                sayac -= dt; Yolcular(true);
+                if (sayac <= 0 && (!kuleElle || !Bizim || geriIzni) && TaksiBos()) { Temizle(); Gec(Durum.Geriitme); }
                 break;
             case Durum.Geriitme:
                 if (itici) itici.position = transform.position + transform.forward * (tip.Boy * olcek / 2 + 2);
@@ -206,14 +279,14 @@ public partial class Ucak : MonoBehaviour
                 if (Surus(5, 28, true)) { if (itici) Destroy(itici.gameObject); transform.rotation = Quaternion.Euler(0, 90, 0); Gec(Durum.TaksiGidis); }
                 break;
             case Durum.TaksiGidis:
-                if (!OndeUcakVar() && Surus(18, 60)) Gec(Durum.Bekliyor);
+                if ((taksiIzni || !kuleElle) && !OndeUcakVar() && Surus(18, 60)) Gec(Durum.Bekliyor);
                 break;
             case Durum.Bekliyor:
-                if (pisttekI == null) Gec(Durum.Kalkis);
+                if (!kuleElle && !pistte[pist]) Gec(Durum.Kalkis);
                 break;
             case Durum.Kalkis:
                 if (hedef < 3) { if (Surus(10, 50)) { transform.rotation = Quaternion.Euler(0, -90, 0); } }
-                else
+                else if (kalkisIzni || !kuleElle)
                 {
                     if (!gurledi && etkiSesi) { gurledi = true; etkiSesi.PlayOneShot(Ses.Kalkis); }
                     hiz = Mathf.Min(86, hiz + 8.5f * dt);
@@ -222,7 +295,7 @@ public partial class Ucak : MonoBehaviour
                     if (hiz > 52) { burun = Mathf.Lerp(0, 13, (hiz - 52) / 12); if (hiz > 58) y += (hiz - 52) * .75f * dt; }
                     transform.position = new Vector3(x, y, pz);
                     transform.rotation = Quaternion.Euler(-burun, -90, 0);
-                    if (x < -250 && pisttekI == this) pisttekI = null;
+                    if (x < -250) PistiBirak();
                     if (x < -950) { ucusTamam = true; Gec(Durum.Uzakta); }
                 }
                 break;
@@ -281,40 +354,47 @@ public partial class Ucak : MonoBehaviour
     {
         foreach (var y in yolcular) if (y) Destroy(y.gameObject);
         yolcular.Clear(); yolcuT.Clear();
-        if (yakit && durum != Durum.YolcuIniyor) { Destroy(yakit.gameObject); yakit = null; }
-        if (bagaj && durum != Durum.YolcuIniyor) { Destroy(bagaj.gameObject); bagaj = null; }
         if (durum == Durum.Binis)
         {
             itici = Yapi.Obj("itici", transform.parent, Vector3.zero).transform;
-            Yapi.Kutu(itici, new Vector3(0, .8f, 0), new Vector3(3, 1.1f, 4.6f), Yapi.Mat("#e8b923", .4f));
-            Yapi.Kutu(itici, new Vector3(0, 1.8f, 1.2f), new Vector3(2.4f, 1, 1.6f), Yapi.Mat("#17222c", .7f));
+            ModelDosyasi.Ekle(itici, "itici");
         }
     }
 
     // ---------- yer araçları ----------
-    void Araclar()
+    class Arac_ { public Transform t; public int is_; public float k; }
+    readonly List<Arac_> araclar = new List<Arac_>();
+
+    void AraclariKaldir() { foreach (var a in araclar) if (a.t) Destroy(a.t.gameObject); araclar.Clear(); }
+    void AracEkle(int i)
     {
-        if (yakit) Destroy(yakit.gameObject);
-        if (bagaj) Destroy(bagaj.gameObject);
-        var kok = transform.parent;
-        yakit = Yapi.Obj("tanker", kok, Vector3.zero).transform;
-        ModelDosyasi.Ekle(yakit, "tanker");
-        bagaj = Yapi.Obj("bagaj", kok, Vector3.zero).transform;
-        ModelDosyasi.Ekle(bagaj, "bagaj");
-        yakitK = bagajK = 0;
-        AracHareket(true);
+        string[] model = { "tanker", "bagaj", "ikram", "temizlik" };
+        var a = new Arac_ { is_ = i, t = Yapi.Obj(model[i], transform.parent, Vector3.zero).transform };
+        ModelDosyasi.Ekle(a.t, model[i]);
+        araclar.Add(a);
+        AracHareket(0);
     }
 
-    void AracHareket(bool geliyor)
+    void AracHareket(float dt)
     {
-        if (!yakit || !bagaj) return;
-        float hedefK = geliyor ? 1 : 0;
-        yakitK = Mathf.MoveTowards(yakitK, hedefK, Time.deltaTime / 3.5f);
-        bagajK = Mathf.MoveTowards(bagajK, hedefK, Time.deltaTime / 4.5f);
-        yakit.position = Vector3.Lerp(new Vector3(X + 24, 0, 6), new Vector3(X + 11, 0, Havalimani.ParkZ - 7), yakitK);
-        yakit.rotation = Quaternion.Euler(0, -12, 0);
-        bagaj.position = Vector3.Lerp(new Vector3(X + 24, 0, 52), new Vector3(X + 6.5f, 0, Havalimani.ParkZ + 9), bagajK);
-        bagaj.rotation = Quaternion.Euler(0, 190, 0);
+        float pz = Havalimani.ParkZ;
+        foreach (var a in araclar)
+        {
+            // iş bitince araç geldiği yere döner
+            bool gidiyor = yerElle && Bizim ? hizmet[a.is_] == 2 : sayac <= 5;
+            a.k = Mathf.MoveTowards(a.k, gidiyor ? 0 : 1, dt / 4f);
+            a.t.gameObject.SetActive(a.k > 0 || !gidiyor);
+            Vector3 bas, son; float yon;
+            switch (a.is_)
+            {
+                case 0: bas = new Vector3(X + 24, 0, 6); son = new Vector3(X + 11, 0, pz - 7); yon = -12; break;
+                case 1: bas = new Vector3(X + 24, 0, 52); son = new Vector3(X + 6.5f, 0, pz + 9); yon = 190; break;
+                case 2: bas = new Vector3(X - 30, 0, 12); son = new Vector3(X - 7, 0, pz - 3); yon = 55; break;
+                default: bas = new Vector3(X - 32, 0, 38); son = new Vector3(X - 10, 0, pz + 5); yon = 95; break;
+            }
+            a.t.position = Vector3.Lerp(bas, son, a.k);
+            a.t.rotation = Quaternion.Euler(0, yon, 0);
+        }
     }
 
     // sıradaki olay (iniş mi, kalkış mı) ve yaklaşık kaç saniye sonra
@@ -323,7 +403,7 @@ public partial class Ucak : MonoBehaviour
         float s = Mathf.Max(0, sayac);
         switch (durum)
         {
-            case Durum.Uzakta: return (true, s + 9);
+            case Durum.Uzakta: return (!ucusTamam, s + 9);
             case Durum.Yaklasma: return (true, Mathf.Max(0, (transform.position.x - 270) / 68));
             case Durum.Inis: return (true, 0);
             case Durum.TaksiGelis: return (false, 95);
@@ -344,16 +424,17 @@ public partial class Ucak : MonoBehaviour
             switch (durum)
             {
                 case Durum.Bosta: return "Rota bekliyor";
-                case Durum.Uzakta: return "Seyirde";
-                case Durum.Yaklasma: return "Yaklaşmada";
+                case Durum.Uzakta: return Istek == Izin.Inis ? "Beklemede, iniş izni istiyor" : "Seyirde";
+                case Durum.Yaklasma: return pasGeciyor ? "Pas geçiyor" : "Yaklaşmada";
                 case Durum.Inis: return "İniş yaptı";
                 case Durum.TaksiGelis: return "Kapıya geliyor";
                 case Durum.YolcuIniyor: return "Yolcu iniyor";
-                case Durum.Hizmet: return "Yakıt ve bagaj";
+                case Durum.Hizmet: return YerdeBekliyor ? "Yer hizmeti bekliyor" : "Yakıt ve bagaj";
                 case Durum.Binis: return "Biniş";
                 case Durum.Geriitme: return "Geri itiliyor";
                 case Durum.TaksiGidis: return "Piste gidiyor";
                 case Durum.Bekliyor: return "Pist bekliyor";
+                case Durum.Kalkis when Istek == Izin.Kalkis: return "Pistte bekliyor";
                 default: return "Kalkış";
             }
         }

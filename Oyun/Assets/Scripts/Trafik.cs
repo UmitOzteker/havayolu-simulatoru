@@ -6,7 +6,7 @@ using UnityEngine;
 // Havalimanını kullanan diğer havayolları ve köşedeki kalkış-iniş tablosu.
 public partial class Oyun
 {
-    const int TrafikSayisi = 3;
+    int TrafikSayisi => 2 + Havalimani.PistSayisi;
     Transform trafikKok;
     float trafikSayac = 2;
     bool tabloKucuk;
@@ -35,7 +35,7 @@ public partial class Oyun
     void TrafikSil(Ucak u)
     {
         Ucak.hepsi.Remove(u);
-        if (Ucak.pisttekI == u) Ucak.pisttekI = null;
+        u.PistiBirak();
         if (takip == u) takip = null;
         Destroy(u.transform.parent.gameObject);
     }
@@ -106,7 +106,7 @@ public partial class Oyun
         bool yanip = Mathf.Repeat(Time.unscaledTime, 1.2f) < .8f;
         switch (u.durum)
         {
-            case Durum.Uzakta: return inis ? ("ZAMANINDA", "#e8eef5") : ("BEKLENİYOR", "#8fa3b8");
+            case Durum.Uzakta: return u.Istek == Ucak.Izin.Inis ? ("HAVADA BEKLİYOR", "#ff9a3c") : inis ? ("ZAMANINDA", "#e8eef5") : ("BEKLENİYOR", "#8fa3b8");
             case Durum.Yaklasma: return ("ALÇALIYOR", yanip ? "#ffc428" : "#8a6c1c");
             case Durum.Inis: return ("İNDİ", "#4fd17a");
             case Durum.TaksiGelis: return inis ? ("İNDİ", "#4fd17a") : ("GELİYOR", "#e8eef5");

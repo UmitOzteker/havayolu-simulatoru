@@ -15,9 +15,10 @@ class Model:
     """Malzeme adına göre parça biriktirir; en sonda her malzeme bir Blender nesnesi olur."""
     def __init__(self):
         self.gruplar = {}
+        self.on_ek = ""          # iniş takımı parçaları ayrı tutulur ki havada gizlenebilsin
 
     def ekle(self, mat, noktalar, yuzler, kapali=True, keskin=40.0):
-        self.gruplar.setdefault((mat, keskin), []).append((noktalar, yuzler, kapali))
+        self.gruplar.setdefault((self.on_ek + mat, keskin), []).append((noktalar, yuzler, kapali))
 
     def nesneler(self):
         for (mat, keskin), parcalar in self.gruplar.items():
@@ -50,7 +51,7 @@ class Model:
             bpy.context.collection.objects.link(nesne)
             yield mat, me
 
-    def yaz(self, ad, meta):
+    def yaz(self, ad, meta, olcek=OLCEK):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         parcalar = []
         for mat, me in self.nesneler():
@@ -61,7 +62,7 @@ class Model:
                 for li in f.loop_indices:
                     v = me.vertices[me.loops[li].vertex_index].co
                     n = normaller[li].vector
-                    anahtar = (round(v.x * OLCEK), round(v.z * OLCEK), round(v.y * OLCEK),
+                    anahtar = (round(v.x * olcek), round(v.z * olcek), round(v.y * olcek),
                                round(n.x * 127), round(n.z * 127), round(n.y * 127))
                     i = koseler.get(anahtar)
                     if i is None:
@@ -71,7 +72,8 @@ class Model:
                 ucgen += [idx[0], idx[2], idx[1]]      # y/z yer değişimi sarım yönünü çevirir
             parcalar.append((mat, sira, ucgen))
         with open(os.path.join(CIKTI, ad + ".bytes"), "wb") as d:
-            d.write(b"HVM1")
+            d.write(b"HVM2")
+            d.write(struct.pack("<f", olcek))
             d.write(struct.pack("<i", len(meta)))
             for k, v in meta.items():
                 yazi(d, k)
@@ -629,6 +631,7 @@ def ucak(t):
                            (top(kk1, (s * .25, 0, -hv * .15)), hv * .22, .02, (0, 1, 0))])
 
     # ---------- iniş takımı ----------
+    m.on_ek = "Takim_"
     tk = .72 if t["genis"] else .42 if t["pervane"] else .55
     gz = z0 - cr * .8
 
@@ -675,6 +678,7 @@ def ucak(t):
         teker(m, (s * tk * .5, na, nz), tk * .75, tk * .55)
         kutu(m, "Govde", (s * tk * 1.05, -r * ov - .35, nz + .55), (.06, .75, 1.1), .02)
     silindir(m, "Cam", (0, (na - r * .7) / 2, nz + .2), (0, 0, 1), .1, .14, 10)   # taksi farı
+    m.on_ek = ""
 
     k = .45 if b["tKuyruk"] else .5
     veter = ara(kokV, ucV, k)
@@ -780,9 +784,9 @@ def tipler():
                    motor=float(f[15]), pervane=len(f) > 16 and f[16] == "p", dort=len(f) > 16 and f[16] == "4")
 
 
-def kaydet(m, ad, meta):
-    kose = m.yaz(ad, meta)
-    if ad in ("A320", "B77W", "AT76", "tanker", "bagaj", "araba"):      # örnek .blend dosyaları
+def kaydet(m, ad, meta, olcek=OLCEK):
+    kose = m.yaz(ad, meta, olcek)
+    if ad in ("A320", "B77W", "AT76", "tanker", "bagaj", "araba", "terminal", "kule", "hangar"):      # örnek .blend dosyaları
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(KAYIT, ad + ".blend"), compress=True)
     print("MODEL", ad, kose)
 
@@ -795,5 +799,13 @@ for t in tipler():
         m, meta = ucak(t)
         kaydet(m, t["kod"], meta)
 for ad, f in [("araba", araba), ("tanker", tanker), ("bagaj", bagaj)]:
+    if not istenen or ad in istenen:
+        kaydet(f(), ad, {})
+
+exec(open(os.path.join(KOK, "blender", "dunya.py"), encoding="utf-8").read())
+for ad, f in SAHNE:
+    if not istenen or ad in istenen:
+        kaydet(f(), ad, {}, 40.0 if ad not in ("tepeler", "metro") else 18.0 if ad == "tepeler" else 55.0)
+for ad, f in ARACLAR:
     if not istenen or ad in istenen:
         kaydet(f(), ad, {})

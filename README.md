@@ -11,6 +11,9 @@ Unity ile yapılmış bir havayolu yönetim oyunu.
 - Diğer havayollarının trafiği ve kalkış-iniş tablosu
 - Kendi adın, logon ve uçak kaplaman
 - Motor, kalkış, iniş, anons, telsiz ve alarm sesleri
+- Kule ve yer operasyonu: iniş, geri itme, taksi ve kalkış izinleri; yakıt, bagaj, ikram ve temizlik araçları
+- Acil çağrılarda uçağın havadaki canlı görüntüsü
+- Yeni pistler, helikopter pisti ve geliştirdikçe büyüyen terminal
 
 ## Modeller
 

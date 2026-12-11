@@ -22,6 +22,7 @@ public static class ModelDosyasi
         using (var d = new BinaryReader(new MemoryStream(dosya.bytes)))
         {
             d.ReadBytes(4);
+            float olcek = d.ReadSingle();
             m = new Model();
             for (int n = d.ReadInt32(); n > 0; n--) { string k = Yazi(d); m.olcu[k] = d.ReadSingle(); }
             for (int n = d.ReadInt32(); n > 0; n--)
@@ -31,7 +32,7 @@ public static class ModelDosyasi
                 var v = new Vector3[kose]; var nrm = new Vector3[kose];
                 for (int i = 0; i < kose; i++)
                 {
-                    v[i] = new Vector3(d.ReadInt16(), d.ReadInt16(), d.ReadInt16()) / 200f;
+                    v[i] = new Vector3(d.ReadInt16(), d.ReadInt16(), d.ReadInt16()) / olcek;
                     nrm[i] = new Vector3(d.ReadSByte(), d.ReadSByte(), d.ReadSByte()).normalized;
                 }
                 int adet = d.ReadInt32();
@@ -66,6 +67,18 @@ public static class ModelDosyasi
             case "Mavi": return Yapi.Mat("#2f6fb4", .45f);
             case "Gri": return Yapi.Mat("#6b7783", .4f, .3f);
             case "Beyaz": return Yapi.Mat("#eef1f3", .65f, .3f);
+            case "Duvar": return Yapi.Mat("#d9dde1", .3f);
+            case "Cati": return Yapi.Mat("#eef1f3", .5f, .1f);
+            case "Celik": return Yapi.Mat("#b8c0c7", .55f, .55f);
+            case "Sac": return Yapi.Mat("#aab4bc", .45f, .5f);
+            case "Levha": return Yapi.Mat("#17222c", .4f);
+            case "Beton": return Yapi.Mat("#7b848d", .25f);
+            case "Yesil": return Yapi.Mat("#2f8f5a", .4f);
+            case "Govde": return Yapi.Mat("#5a3d28", .05f);
+            case "Yaprak": return Yapi.Mat("#37662f", .05f);
+            case "Tepe": return Yapi.Mat("#46603a", .02f);
+            case "CamIsik": return Havalimani.CamMat;
+            case "SehirIsik": return Havalimani.SehirMat;
             default: return Yapi.Mat("#9aa3ab", .3f);
         }
     }
@@ -76,8 +89,9 @@ public static class ModelDosyasi
         foreach (var p in m.parcalar)
         {
             var g = Yapi.Obj(p.malzeme, kok, Vector3.zero);
+            var ad_ = p.malzeme.StartsWith("Takim_") ? p.malzeme.Substring(6) : p.malzeme;
             g.AddComponent<MeshFilter>().sharedMesh = p.ag;
-            g.AddComponent<MeshRenderer>().sharedMaterial = ozel?.Invoke(p.malzeme) ?? Ortak(p.malzeme);
+            g.AddComponent<MeshRenderer>().sharedMaterial = ozel?.Invoke(ad_) ?? Ortak(ad_);
         }
         return m;
     }

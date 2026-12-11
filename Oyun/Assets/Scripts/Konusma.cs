@@ -182,7 +182,9 @@ public partial class Oyun
         GUILayout.EndArea();
 
         // sağ: konuşmalar
-        GUILayout.BeginArea(new Rect(x + 576, 70, en - 576, 760), kutu);
+        float telsizUst = 70;
+        if (CanliVar) { CanliCiz(new Rect(x + 576, 70, en - 576, 340)); telsizUst = 418; }
+        GUILayout.BeginArea(new Rect(x + 576, telsizUst, en - 576, 830 - telsizUst), kutu);
         GUILayout.Label(acil ? "Telsiz" : "Görüşme", baslik);
         konusmaKay = GUILayout.BeginScrollView(konusmaKay);
         foreach (var r in konusma)

@@ -10,7 +10,7 @@ using UnityEngine;
 [Serializable] public class Rekabet { public string k; public double sefer, fiyat; }
 [Serializable] public class Pilot { public int id, egitim, saat; public string ad, aile; public bool kaptan; public double maas; }
 [Serializable] public class Teklif { public int id, teslim; public string tip; public bool kira; public double yas, saglik = 100, fiyat; }
-[Serializable] public class UsTesis { public string us; public int[] seviye = new int[9]; }
+[Serializable] public class UsTesis { public string us; public int[] seviye = new int[10]; }
 [Serializable] public class Insaat { public string us; public int tesis, seviye, bas, bit; }
 [Serializable] public class Haber { public int gun; public string metin; public bool kotu; }
 [Serializable] public class Hafta { public int gun; public double gelir, gider; public double kar => gelir - gider; }
@@ -121,6 +121,7 @@ public static partial class Sirket
     {
         var u = S.tesisler.FirstOrDefault(x => x.us == us);
         if (u == null) { u = new UsTesis { us = us }; if (us == S.usler[0]) u.seviye[0] = 1; S.tesisler.Add(u); }
+        if (u.seviye.Length < Tesis.Hepsi.Length) Array.Resize(ref u.seviye, Tesis.Hepsi.Length);   // eski kayıtlar
         return u.seviye;
     }
     static int Sira(string kod) => Array.FindIndex(Tesis.Hepsi, t => t.Kod == kod);
@@ -501,7 +502,7 @@ public static partial class Sirket
                 double l = 2 * p.sefer / 7.0; legs += l; tl += l; ekipli += l * Ekip(p);
                 double bh = BlokSaat(e.mesafe, p.T);
                 tekn += l * (p.saglik < 55 ? (55 - p.saglik) / 120 : 0);
-                rotar += l * ((Herhangi("sim") > 0 ? .06 : .08) + (p.saglik < 70 ? (70 - p.saglik) / 100 : 0));
+                rotar += l * (Math.Max(.02, (Herhangi("sim") > 0 ? .06 : .08) - .015 * Herhangi("pist")) + (p.saglik < 70 ? (70 - p.saglik) / 100 : 0));
                 double uc = l * (1 - cr) * Ekip(p); p.saatA += uc * bh; p.saatC += uc * bh;
                 p.saglik = Math.Max(0, p.saglik - uc * bh * .018 * (1 + p.yas / 30));
             }
@@ -512,6 +513,9 @@ public static partial class Sirket
             for (int i = 0; i < 7; i++) { double v = e.kalem[i] * f * (i >= 3 && i != 4 ? gurultu : 1); if (i == 1) v = e.kalem[i] / 7 * (1 - cr * .5); Harca(i, v); gider += v; }
             r.hPax += (e.yolcuE + e.yolcuB) * f * gurultu; r.hKap += (e.kapE + e.kapB) * f; r.hKar += gelir - gider;
         }
+        // helikopter transfer seferleri
+        double heli = S.usler.Sum(b => Seviye(b)[Sira("heli")]) * 16000 * (.8 + S.itibar / 200);
+        S.hGelir += heli; S.nakit += heli;
         // sabit giderler
         Harca(1, (S.pilotlar.Sum(x => x.maas) + S.kabin * 550) / 7);
         foreach (var p in S.filo) { if (p.kira) Harca(7, p.aylik / 30.4); Harca(8, p.deger * .001 / 30.4 + 2200); }

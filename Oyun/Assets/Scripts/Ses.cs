@@ -5,7 +5,7 @@ using UnityEngine;
 public static class Ses
 {
     const int Hz = 44100;
-    public static AudioClip Jet, Pervane, Ortam, Tik, Bildirim, Anons, Alarm, Teker, Kalkis, TersItki, Telsiz;
+    public static AudioClip Jet, Pervane, Ortam, Tik, Bildirim, Anons, Alarm, Teker, Kalkis, TersItki, Telsiz, Heli;
     static AudioSource arayuz, ortam;
     static int seviye = 2;                       // 0 kapalı, 1 kısık, 2 orta, 3 yüksek
     public static readonly string[] SeviyeAdi = { "Kapalı", "Kısık", "Orta", "Yüksek" };
@@ -62,6 +62,15 @@ public static class Ses
         // telsiz cızırtısı ve bip
         var k3 = new System.Random(17);
         Telsiz = Tek("telsiz", .32f, t => t < .07f ? Mathf.Sin(t * 2 * Mathf.PI * 1850) * .22f : ((float)k3.NextDouble() * 2 - 1) * .13f * Mathf.Clamp01((.32f - t) * 8));
+
+        // helikopter: pervane palası vuruşları
+        var k4 = new System.Random(23); float a4 = 0;
+        Heli = Dongu("heli", 2f, t =>
+        {
+            a4 += ((float)k4.NextDouble() * 2 - 1 - a4) * .08f;
+            float vurus = Mathf.Pow(Mathf.Max(0, Mathf.Sin(t * 2 * Mathf.PI * 11)), 3);
+            return a4 * (.5f + vurus * 3.4f) + Mathf.Sin(t * 2 * Mathf.PI * 62) * vurus * .25f + Mathf.Sin(t * 2 * Mathf.PI * 940) * .025f;
+        });
 
         arayuz = kok.AddComponent<AudioSource>(); arayuz.playOnAwake = false; arayuz.ignoreListenerPause = true;
         ortam = kok.AddComponent<AudioSource>(); ortam.clip = Ortam; ortam.loop = true; ortam.volume = .22f; ortam.Play();

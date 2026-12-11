@@ -14,6 +14,7 @@ public partial class Oyun
     {
         string ad = u.yabanci ?? Sirket.S.ad, no = u.ucusNo, kim = "Kule", m = null;
         bool bizim = u.yabanci == null;
+        if (Ucak.kuleElle && (d == Durum.Yaklasma || d == Durum.Bekliyor)) return;
         if (d == Durum.Yaklasma) m = $"{ad} {no}, rüzgâr sakin, pist iki yedi, iniş serbest.";
         else if (d == Durum.Bekliyor && bizim) m = $"{ad} {no}, pist iki yedi, kalkış serbest. İyi uçuşlar.";
         else if (d == Durum.Binis && bizim) { kim = "Anons"; m = $"Sayın yolcularımız, {u.sehir} seferini yapacak {no} sayılı uçuşumuz için A {u.kapi + 1} kapısında biniş başlamıştır."; }
