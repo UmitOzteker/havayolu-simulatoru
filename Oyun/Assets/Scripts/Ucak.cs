@@ -47,6 +47,8 @@ public partial class Ucak : MonoBehaviour
     bool gurledi;
     public string yabanci;      // başka havayolunun uçağıysa adı
     public bool ucusTamam;      // kalkıp gitti
+    public float planSaat = -1; // panoda yazan saat
+    public bool planInis;
     void Start()
     {
         motorSesi = Ses.Kaynak(gameObject, tip.Pervane ? Ses.Pervane : Ses.Jet, true);

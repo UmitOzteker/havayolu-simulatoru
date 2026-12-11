@@ -91,40 +91,99 @@ public partial class Oyun
         return (dk / 60 % 24).ToString("00") + ":" + (dk % 60).ToString("00");
     }
 
+    GUIStyle panoYazi, panoBaslik;
+    static readonly Color PanoSari = new Color32(255, 196, 40, 255);
+
+    void PanoMetni(Rect r, string s, Color c, GUIStyle stil = null)
+    {
+        var st = stil ?? panoYazi; Renk(st, "#" + ColorUtility.ToHtmlStringRGB(c));
+        GUI.Label(r, s, st);
+    }
+
+    // gerçek terminal panolarındaki durum sözleri
+    static (string, string) PanoDurum(Ucak u, bool inis)
+    {
+        bool yanip = Mathf.Repeat(Time.unscaledTime, 1.2f) < .8f;
+        switch (u.durum)
+        {
+            case Durum.Uzakta: return inis ? ("ZAMANINDA", "#e8eef5") : ("BEKLENİYOR", "#8fa3b8");
+            case Durum.Yaklasma: return ("ALÇALIYOR", yanip ? "#ffc428" : "#8a6c1c");
+            case Durum.Inis: return ("İNDİ", "#4fd17a");
+            case Durum.TaksiGelis: return inis ? ("İNDİ", "#4fd17a") : ("GELİYOR", "#e8eef5");
+            case Durum.YolcuIniyor: return ("KAPIDA", "#e8eef5");
+            case Durum.Hizmet: return ("HAZIRLANIYOR", "#e8eef5");
+            case Durum.Binis: return u.sayac > 8 ? ("BİNİŞ", yanip ? "#4fd17a" : "#276b3e") : ("SON ÇAĞRI", yanip ? "#ff5a4d" : "#7d2c26");
+            case Durum.Geriitme: return ("KAPI KAPANDI", "#ff9a3c");
+            case Durum.TaksiGidis: case Durum.Bekliyor: return ("PİSTTE", "#ffc428");
+            case Durum.Kalkis: return ("KALKTI", "#4fd17a");
+            default: return ("-", "#8fa3b8");
+        }
+    }
+
     void KalkisTablosu(float W, float H)
     {
-        var liste = Ucak.hepsi.Where(u => u.durum != Durum.Bosta)
-            .Select(u => { var (inis, sn) = u.Sonraki(); return (u, inis, sn); })
-            .OrderBy(x => x.sn).Take(6).ToList();
-        float yuk = tabloKucuk ? 44 : 66 + Mathf.Max(1, liste.Count) * 27;
-        var r = Alan(14, H - 14 - yuk, 400, yuk);
-        GUI.Box(r, GUIContent.none, kutu);
-        GUI.Label(new Rect(r.x + 14, r.y + 10, 220, 24), "Kalkış ve inişler", kalin);
-        GUI.Label(new Rect(r.xMax - 128, r.y + 11, 70, 22), SaatYazi(0), kalin);
-        if (GUI.Button(new Rect(r.xMax - 46, r.y + 7, 36, 30), tabloKucuk ? "▴" : "▾", dugme)) Yap(() => tabloKucuk = !tabloKucuk);
-        if (tabloKucuk) return;
-        float y = r.y + 40;
-        GUI.Label(new Rect(r.x + 14, y, 60, 20), "Saat", soluk); GUI.Label(new Rect(r.x + 70, y, 70, 20), "Uçuş", soluk);
-        GUI.Label(new Rect(r.x + 148, y, 120, 20), "Şehir", soluk); GUI.Label(new Rect(r.x + 272, y, 120, 20), "Durum", soluk);
-        y += 22;
-        if (liste.Count == 0) GUI.Label(new Rect(r.x + 14, y + 2, 360, 22), "Planlanan uçuş yok", soluk);
-        foreach (var x in liste)
+        if (panoYazi == null)
         {
-            var u = x.u;
-            var sr = new Rect(r.x + 8, y, r.width - 16, 26);
-            if (GUI.Button(sr, GUIContent.none, takip == u ? satir : menuD)) { takip = u; uzaklik = 90; pitch = 15; }
-            GUI.Label(new Rect(r.x + 14, y + 3, 60, 22), SaatYazi(x.sn), yazi);
-            GUI.Label(new Rect(r.x + 70, y + 3, 76, 22), u.yabanci == null ? Y("<b>" + u.ucusNo + "</b>", Vurgu) : u.ucusNo, yazi);
-            string sehir = u.sehir.Length > 13 ? u.sehir.Substring(0, 12) + "…" : u.sehir;
-            GUI.Label(new Rect(r.x + 148, y + 3, 124, 22), sehir, yazi);
-            GUI.Label(new Rect(r.x + 272, y + 4, 120, 22), (x.inis ? "↓ " : "↑ ") + u.DurumYazi, soluk);
-            y += 27;
+            var font = Font.CreateDynamicFontFromOSFont(new[] { "Consolas", "Courier New" }, 15);
+            panoYazi = new GUIStyle(GUI.skin.label) { font = font, fontSize = 15, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip, padding = new RectOffset(0, 0, 0, 0) };
+            panoBaslik = new GUIStyle(panoYazi) { fontSize = 18 };
         }
+        var hepsi = Ucak.hepsi.Where(u => u.durum != Durum.Bosta).Select(u =>
+        {
+            var (inis, sn) = u.Sonraki();
+            // saat bir kez belirlenir, pano her karede oynamaz
+            if (u.planSaat < 0 || u.planInis != inis || Mathf.Abs(u.planSaat - saat - sn / 40f) > .6f) { u.planInis = inis; u.planSaat = saat + sn / 40f; }
+            return (u, inis, sn);
+        }).ToList();
+        var gidis = hepsi.Where(x => !x.inis).OrderBy(x => x.u.planSaat).Take(4).ToList();
+        var gelis = hepsi.Where(x => x.inis).OrderBy(x => x.u.planSaat).Take(4).ToList();
+        float yuk = tabloKucuk ? 40 : 40 + 2 * 48 + (Mathf.Max(1, gidis.Count) + Mathf.Max(1, gelis.Count)) * 23 + 8;
+        var r = Alan(14, H - 14 - yuk, 480, yuk);
+        Boyali(r, new Color32(8, 14, 24, 255));
+        Boyali(new Rect(r.x, r.y, r.width, 38), new Color32(18, 30, 50, 255));
+        PanoMetni(new Rect(r.x + 12, r.y + 9, 300, 24), (Meydan.Bul[Us].Kod + " UÇUŞ BİLGİ").ToUpper(Meydan.Tr), Color.white, panoBaslik);
+        PanoMetni(new Rect(r.xMax - 108, r.y + 9, 60, 24), SaatYazi(0), PanoSari, panoBaslik);
+        if (GUI.Button(new Rect(r.xMax - 40, r.y + 5, 34, 28), tabloKucuk ? "▴" : "▾", dugme)) Yap(() => tabloKucuk = !tabloKucuk);
+        if (tabloKucuk) return;
+        float y = r.y + 44;
+        Bolum(r, ref y, "KALKIŞLAR  DEPARTURES", "NEREYE", gidis.Select(x => x.u).ToList(), false);
+        Bolum(r, ref y, "GELİŞLER  ARRIVALS", "NEREDEN", gelis.Select(x => x.u).ToList(), true);
         if (takip != null && takip.yabanci != null)
         {
-            var e = Alan(r.x, r.y - 44, 400, 36);
-            GUI.Box(e, GUIContent.none, kutu);
-            GUI.Label(new Rect(e.x + 14, e.y + 7, 380, 22), takip.yabanci + " · " + takip.tip.Ad, yazi);
+            var e = Alan(r.x, r.y - 40, 480, 34);
+            Boyali(e, new Color32(18, 30, 50, 255));
+            PanoMetni(new Rect(e.x + 12, e.y + 8, 460, 22), takip.yabanci + " · " + takip.tip.Ad, Color.white);
         }
+    }
+
+    void Bolum(Rect r, ref float y, string ad, string yon, List<Ucak> liste, bool inis)
+    {
+        var gri = (Color)new Color32(120, 144, 170, 255);
+        PanoMetni(new Rect(r.x + 12, y, 360, 20), ad, PanoSari);
+        y += 21;
+        float[] x = { 12, 66, 140, 284, 328 };
+        string[] bas = { "SAAT", "UÇUŞ", yon, "KAPI", "DURUM" };
+        for (int i = 0; i < 5; i++) PanoMetni(new Rect(r.x + x[i], y, 110, 18), bas[i], gri);
+        y += 20;
+        Boyali(new Rect(r.x + 8, y - 2, r.width - 16, 1), new Color32(60, 80, 105, 255));
+        if (liste.Count == 0) { PanoMetni(new Rect(r.x + 12, y + 3, 300, 20), "uçuş yok", gri); y += 23; }
+        int n = 0;
+        foreach (var u in liste)
+        {
+            var sr = new Rect(r.x + 4, y, r.width - 8, 22);
+            if (takip == u) Boyali(sr, new Color32(36, 60, 98, 255)); else if (n++ % 2 == 1) Boyali(sr, new Color32(14, 22, 36, 255));
+            if (GUI.Button(sr, GUIContent.none, GUIStyle.none)) { takip = u; uzaklik = 90; pitch = 15; }
+            string sehir = u.sehir.ToUpper(Meydan.Tr); if (sehir.Length > 15) sehir = sehir.Substring(0, 14) + ".";
+            var (durumu, renk) = PanoDurum(u, inis);
+            float s = Mathf.Repeat(u.planSaat, 24f); int dk = Mathf.FloorToInt(s * 60);
+            PanoMetni(new Rect(r.x + x[0], y + 3, 52, 20), (dk / 60 % 24).ToString("00") + ":" + (dk % 60).ToString("00"), Color.white);
+            PanoMetni(new Rect(r.x + x[1], y + 3, 70, 20), u.ucusNo, u.yabanci == null ? PanoSari : Color.white);
+            PanoMetni(new Rect(r.x + x[2], y + 3, 142, 20), sehir, Color.white);
+            PanoMetni(new Rect(r.x + x[3], y + 3, 40, 20), "A" + (u.kapi + 1), PanoSari);
+            ColorUtility.TryParseHtmlString(renk, out var c);
+            PanoMetni(new Rect(r.x + x[4], y + 3, 148, 20), durumu, c);
+            y += 23;
+        }
+        y += 7;
     }
 }
