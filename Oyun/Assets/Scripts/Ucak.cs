@@ -44,11 +44,15 @@ public partial class Ucak : MonoBehaviour
     // ---------- ses ----------
     public AudioSource motorSesi;
     AudioSource etkiSesi;
+    bool gurledi;
+    public string yabanci;      // başka havayolunun uçağıysa adı
+    public bool ucusTamam;      // kalkıp gitti
     void Start()
     {
         motorSesi = Ses.Kaynak(gameObject, tip.Pervane ? Ses.Pervane : Ses.Jet, true);
         motorSesi.volume = 0; motorSesi.time = Random.value * motorSesi.clip.length; motorSesi.Play();
         etkiSesi = Ses.Kaynak(gameObject, null, false);
+        etkiSesi.spatialBlend = .55f; etkiSesi.maxDistance = 1800;   // uzaktan da duyulsun
     }
     void MotorSesi()
     {
@@ -105,7 +109,7 @@ public partial class Ucak : MonoBehaviour
                 transform.position = new Vector3(900, 130, pz);
                 transform.rotation = Quaternion.Euler(0, -90, 0);
                 break;
-            case Durum.Inis: if (etkiSesi) etkiSesi.PlayOneShot(Ses.Teker); Yol(new Vector3(-250, 0, pz)); break;
+            case Durum.Inis: if (etkiSesi) { etkiSesi.PlayOneShot(Ses.Teker); etkiSesi.PlayOneShot(Ses.TersItki, .8f); } Yol(new Vector3(-250, 0, pz)); break;
             case Durum.TaksiGelis:
                 Yol(new Vector3(-252, 0, pz + 12), new Vector3(-250, 0, tz - 12), new Vector3(-238, 0, tz), new Vector3(X - 14, 0, tz),
                     new Vector3(X - 4, 0, tz + 4), new Vector3(X, 0, tz + 16), Park);
@@ -120,6 +124,7 @@ public partial class Ucak : MonoBehaviour
                 Yol(new Vector3(258, 0, tz), new Vector3(269, 0, tz - 9), new Vector3(270, 0, pz + 26));
                 break;
             case Durum.Kalkis:
+                gurledi = false;
                 pisttekI = this; hiz = 8;
                 Yol(new Vector3(272, 0, pz + 8), new Vector3(286, 0, pz), new Vector3(255, 0, pz));
                 break;
@@ -208,6 +213,7 @@ public partial class Ucak : MonoBehaviour
                 if (hedef < 3) { if (Surus(10, 50)) { transform.rotation = Quaternion.Euler(0, -90, 0); } }
                 else
                 {
+                    if (!gurledi && etkiSesi) { gurledi = true; etkiSesi.PlayOneShot(Ses.Kalkis); }
                     hiz = Mathf.Min(86, hiz + 8.5f * dt);
                     float x = p.x - hiz * dt;
                     float y = p.y, burun = 0;
@@ -215,7 +221,7 @@ public partial class Ucak : MonoBehaviour
                     transform.position = new Vector3(x, y, pz);
                     transform.rotation = Quaternion.Euler(-burun, -90, 0);
                     if (x < -250 && pisttekI == this) pisttekI = null;
-                    if (x < -950) Gec(Durum.Uzakta);
+                    if (x < -950) { ucusTamam = true; Gec(Durum.Uzakta); }
                 }
                 break;
         }
@@ -316,6 +322,26 @@ public partial class Ucak : MonoBehaviour
         yakit.rotation = Quaternion.Euler(0, -12, 0);
         bagaj.position = Vector3.Lerp(new Vector3(X + 24, 0, 52), new Vector3(X + 6.5f, 0, Havalimani.ParkZ + 9), bagajK);
         bagaj.rotation = Quaternion.Euler(0, 190, 0);
+    }
+
+    // sıradaki olay (iniş mi, kalkış mı) ve yaklaşık kaç saniye sonra
+    public (bool inis, float sn) Sonraki()
+    {
+        float s = Mathf.Max(0, sayac);
+        switch (durum)
+        {
+            case Durum.Uzakta: return (true, s + 9);
+            case Durum.Yaklasma: return (true, Mathf.Max(0, (transform.position.x - 270) / 68));
+            case Durum.Inis: return (true, 0);
+            case Durum.TaksiGelis: return (false, 95);
+            case Durum.YolcuIniyor: return (false, s + 72);
+            case Durum.Hizmet: return (false, s + 58);
+            case Durum.Binis: return (false, s + 30);
+            case Durum.Geriitme: return (false, 26);
+            case Durum.TaksiGidis: return (false, 14);
+            case Durum.Bekliyor: return (false, 8);
+            default: return (false, 0);
+        }
     }
 
     public string DurumYazi
