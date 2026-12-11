@@ -5,9 +5,11 @@ Unity ile yapılmış bir havayolu yönetim oyunu.
 - 3.000'den fazla havalimanı ve gerçek havayollarıyla rekabet
 - 40 uçak tipi, kabin düzeni, bakım ve geliştirmeler
 - 3D canlı havalimanı, büyüyen üsler ve inşaatlar
-- Pilot ve kabin ekibi, havada karar gerektiren olaylar
+- Pilot ve kabin ekibi, tip eğitimi ve kaptanlığa terfi
+- Telsiz konuşmalı acil durumlar
+- Diğer havayollarının trafiği ve kalkış-iniş tablosu
 - Kendi adın, logon ve uçak kaplaman
-- Motor, iniş, anons ve alarm sesleri
+- Motor, kalkış, iniş, anons, telsiz ve alarm sesleri
 
 ## Derleme
 
