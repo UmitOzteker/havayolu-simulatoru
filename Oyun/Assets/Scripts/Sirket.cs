@@ -428,6 +428,25 @@ public static partial class Sirket
         HaberEkle(x.ad + " kaptanlığa yükseliyor (14 gün eğitim).", false, true); Kaydet();
     }
 
+    // yalnızca riskli seçenek seçilirse ve çok düşük olasılıkla
+    public static double KazaOlasiligi(Karar k, int secim, Plane p)
+    {
+        bool riskli = secim == 1 && (k.id == "eng" || k.id == "smoke" || k.id == "bird" || k.id == "press" || k.id == "battery");
+        return riskli ? .015 + (100 - p.saglik) * .001 : 0;
+    }
+    public static bool KazaOlur(Karar k, int secim, Plane p) => Rnd() < KazaOlasiligi(k, secim, p);
+    public static string Kaza(OlayBaglam c)
+    {
+        var p = c.p;
+        double sigorta = p.kira ? 0 : p.deger * .7, tazminat = p.T.Yolcu * 60e3;
+        S.nakit += sigorta; Harca(8, tazminat);
+        S.itibar = Math.Max(1, S.itibar - 30);
+        S.filo.Remove(p);
+        string m = c.fn + " (" + p.reg + ", " + p.T.Ad + ") kaza kırıma uğradı. Can kaybı var. İtibar −30, tazminat " + Para(tazminat) + (sigorta > 0 ? ", sigortadan " + Para(sigorta) : "") + ".";
+        HaberEkle(m, true);
+        Kaydet(); Yenile(); return m;
+    }
+
     // ---------- günlük simülasyon ----------
     static double IptalOrani(Hat r)
     {

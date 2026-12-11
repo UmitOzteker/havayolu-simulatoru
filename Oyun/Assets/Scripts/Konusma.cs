@@ -6,7 +6,7 @@ using UnityEngine;
 // Olay ekranı: telsiz ve telefon konuşmaları.
 public partial class Oyun
 {
-    class Replik { public string kim, ne; }
+    class Replik { public string kim, ne; public Seslendirme.Is ses; }
     readonly List<Replik> konusma = new List<Replik>();
     readonly Queue<Replik> bekleyen = new Queue<Replik>();
     readonly HashSet<string> sorulan = new HashSet<string>();
@@ -36,7 +36,7 @@ public partial class Oyun
 
     void KonusmaBaslat()
     {
-        konusma.Clear(); bekleyen.Clear(); sorulan.Clear(); konusmaKay = Vector2.zero; replikZamani = Time.unscaledTime + .3f;
+        Seslendirme.Sustur(); konusma.Clear(); bekleyen.Clear(); sorulan.Clear(); konusmaKay = Vector2.zero; replikZamani = Time.unscaledTime + .3f;
         if (karar.is_)
         {
             Soyle("Asistanın", "Bir dakikanız var mı? Karar vermeniz gereken bir konu geldi.");
@@ -49,17 +49,22 @@ public partial class Oyun
     }
 
     string Doldur(string s) => s.Replace("{fn}", baglam.fn).Replace("{alt}", baglam.alt);
-    void Soyle(string kim, string ne) => bekleyen.Enqueue(new Replik { kim = kim, ne = ne });
+    Replik Yeni(string kim, string ne) => new Replik { kim = kim, ne = ne, ses = Seslendirme.Iste(ne, kim, !karar.is_ && kim != "Sen") };
+    void Soyle(string kim, string ne) => bekleyen.Enqueue(Yeni(kim, ne));
 
     // Update'ten: sıradaki repliği telsiz sesiyle ekler
     void KonusmaGuncelle()
     {
         if (karar == null || bekleyen.Count == 0 || Time.unscaledTime < replikZamani) return;
+        var sira = bekleyen.Peek();
+        // ses henüz hazırlanıyorsa en çok birkaç saniye bekle
+        if (sira.ses != null && !sira.ses.bitti && Time.unscaledTime < replikZamani + 6) return;
         var r = bekleyen.Dequeue();
         konusma.Add(r);
         konusmaKay.y = 1e6f;
-        replikZamani = Time.unscaledTime + Mathf.Clamp(r.ne.Length * .018f, .7f, 2.2f);
+        replikZamani = Time.unscaledTime + (r.ses?.klip ? r.ses.klip.length + .35f : Mathf.Clamp(r.ne.Length * .018f, .7f, 2.2f));
         if (!karar.is_ && r.kim != "Sen") Ses.Cal(Ses.Telsiz, .5f);
+        Seslendirme.Cal(r.ses);
     }
 
     void Sorgula(string kime)
@@ -105,12 +110,26 @@ public partial class Oyun
         var c = baglam;
         string ad = sec.ad.Replace("${alt}", c.alt);
         bekleyen.Clear();
+        Seslendirme.Sustur();
         konusma.Add(new Replik { kim = "Sen", ne = ad + "." });
+        if (Sirket.KazaOlur(karar, System.Array.IndexOf(karar.sec, sec), c.p)) { KazaYasandi(c); return; }
         sonuc = sec.sonuc(c);
         Sirket.HaberEkle(karar.baslik + " (" + c.fn + "): " + sonuc);
-        konusma.Add(new Replik { kim = karar.is_ ? "Asistanın" : "Kaptan", ne = karar.is_ ? "Anlaşıldı, gereğini yapıyorum." : "Anlaşıldı, uyguluyoruz." });
+        Soyle(karar.is_ ? "Asistanın" : "Kaptan", karar.is_ ? "Anlaşıldı, gereğini yapıyorum." : "Anlaşıldı, uyguluyoruz.");
+        replikZamani = Time.unscaledTime;
         konusmaKay.y = 1e6f;
-        if (!karar.is_) Ses.Cal(Ses.Telsiz, .5f);
+    }
+
+    bool kaza;
+
+    void KazaYasandi(OlayBaglam c)
+    {
+        kaza = true; bekleyen.Clear();
+        sonuc = Sirket.Kaza(c);
+        Soyle("Kaptan", "Mayday, mayday, mayday! " + c.fn + " kontrolü kaybediyoruz!");
+        Soyle("Kule", c.fn + ", sizi duyuyoruz. " + c.fn + "? " + c.fn + ", cevap verin.");
+        replikZamani = Time.unscaledTime;
+        Ses.Cal(Ses.Alarm);
     }
 
     static string KonusanRengi(string kim) => kim == "Sen" ? "#1f5fd6" : kim == "Kule" ? "#7a4bb0" : kim.StartsWith("Kabin") ? "#128a52" : kim.StartsWith("Teknik") ? "#a86500" : "#16202b";
@@ -127,7 +146,7 @@ public partial class Oyun
         // sol: olay ve karar
         GUILayout.BeginArea(new Rect(x, 70, 560, 760), kutu);
         GUILayout.BeginVertical(acil ? kirmizi : kart);
-        GUILayout.Label(acil ? "!  ACİL DURUM  !" : "ŞİRKET KARARI", orta);
+        GUILayout.Label(kaza ? "UÇAK KAZASI" : acil ? "!  ACİL DURUM  !" : "ŞİRKET KARARI", orta);
         GUILayout.Label(karar.baslik + "   ·   " + c.fn, baslik);
         GUILayout.EndVertical();
         GUILayout.Space(8); L(karar.metin(c));
@@ -138,7 +157,7 @@ public partial class Oyun
             Kalin("Sonuç");
             GUILayout.BeginVertical(kart); L(sonuc); GUILayout.EndVertical();
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button("Tamam", ana, GUILayout.Height(50))) Yap(() => { sonuc = null; karar = null; Sirket.Kaydet(); });
+            if (GUILayout.Button("Tamam", ana, GUILayout.Height(50))) Yap(() => { sonuc = null; karar = null; kaza = false; bekleyen.Clear(); Seslendirme.Sustur(); Sirket.Kaydet(); });
         }
         else
         {
