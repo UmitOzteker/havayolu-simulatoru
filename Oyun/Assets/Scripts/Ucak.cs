@@ -198,7 +198,7 @@ public partial class Ucak : MonoBehaviour
 
     void YolKur()
     {
-        Yol(new Vector3(258, 0, Havalimani.TaksiZ), new Vector3(269, 0, Havalimani.TaksiZ - 9), new Vector3(270, 0, PZ + 26));
+        Yol(new Vector3(258, 0, Havalimani.TaksiZ), new Vector3(269, 0, Havalimani.TaksiZ - 9), new Vector3(270, 0, PZ + 19 + tip.Boy * olcek * .5f));     // burun pist kenarının dışında bekler
         // jet önce apronundan taksi yoluna çıkar
         if (ozel && transform.position.z < Havalimani.TaksiZ - 5) yol.Insert(0, new Vector3(transform.position.x + 12, 0, Havalimani.TaksiZ));
     }
@@ -226,6 +226,33 @@ public partial class Ucak : MonoBehaviour
             if (Mathf.Abs(d.z) < 9 && d.x > 0 && d.x < 48 && Mathf.Abs(transform.position.z - Havalimani.TaksiZ) < 6) return true;
         }
         return false;
+    }
+
+    // Yerde ilerlerken burnun önünde başka bir uçak varsa bekler (gövde ve kanat izine bakılır).
+    float engelSure;
+    bool Engelli()
+    {
+        Vector3 nokta = transform.position + transform.forward * (tip.Boy * olcek * .5f + 6f);
+        Vector3 kanat = transform.right * (tip.Kanat * olcek * .5f), govdeOrta = transform.position + transform.forward * 3f;
+        bool var_ = false;
+        foreach (var u in hepsi)
+        {
+            if (u == this || u.durum == Durum.Uzakta || u.durum == Durum.Yaklasma || u.durum == Durum.Inis || (u.durum == Durum.Kalkis && u.hedef >= 3)) continue;
+            if (u.transform.position.y > 2) continue;
+            Vector3 l = Quaternion.Inverse(u.transform.rotation) * (nokta - u.transform.position);
+            float uz = u.tip.Boy * u.olcek * .5f + 2, uk = u.tip.Kanat * u.olcek * .5f;
+            if ((Mathf.Abs(l.x) < 5 && Mathf.Abs(l.z) < uz) || (Mathf.Abs(l.x) < uk && Mathf.Abs(l.z) < 7)) { var_ = true; break; }
+            // kanat uçları başka bir uçağın gövdesine değmesin
+            foreach (var uc in new[] { govdeOrta + kanat, govdeOrta - kanat })
+            {
+                Vector3 w = Quaternion.Inverse(u.transform.rotation) * (uc - u.transform.position);
+                if (Mathf.Abs(w.x) < 4 && Mathf.Abs(w.z) < uz) { var_ = true; break; }
+            }
+            if (var_) break;
+        }
+        if (!var_) { engelSure = 0; return false; }
+        engelSure += Time.deltaTime;
+        return engelSure < 10;               // çok beklerse geçer, kilitlenme olmasın
     }
 
     void Update()
@@ -267,7 +294,7 @@ public partial class Ucak : MonoBehaviour
                 if (Surus(hiz, 6)) { PistiBirak(); Gec(Durum.TaksiGelis); }
                 break;
             case Durum.TaksiGelis:
-                if (!OndeUcakVar() && Surus(hedef >= 5 ? 7 : 17, 60)) { transform.rotation = Quaternion.identity; if (ozel) durum = Durum.Bosta; else Gec(Durum.YolcuIniyor); }
+                if (!OndeUcakVar() && !Engelli() && Surus(hedef >= 5 ? 7 : 17, 60)) { transform.rotation = Quaternion.identity; if (ozel) durum = Durum.Bosta; else Gec(Durum.YolcuIniyor); }
                 break;
             case Durum.YolcuIniyor:
                 sayac -= dt; Yolcular(false);
@@ -295,7 +322,7 @@ public partial class Ucak : MonoBehaviour
                 if (Surus(5, 28, true)) { if (itici) Destroy(itici.gameObject); transform.rotation = Quaternion.Euler(0, 90, 0); Gec(Durum.TaksiGidis); }
                 break;
             case Durum.TaksiGidis:
-                if ((taksiIzni || !kuleElle) && !OndeUcakVar() && Surus(18, 60)) Gec(Durum.Bekliyor);
+                if ((taksiIzni || !kuleElle) && !OndeUcakVar() && !Engelli() && Surus(18, 60)) Gec(Durum.Bekliyor);
                 break;
             case Durum.Bekliyor:
                 if (!kuleElle && !pistte[pist]) Gec(Durum.Kalkis);

@@ -139,7 +139,7 @@ public class Tesis
         new Tesis { Kod = kod, Ad = ad, Aciklama = aciklama, Fiyat = f2 > 0 ? new[] { f1, f2 } : new[] { f1 }, Gun = f2 > 0 ? new[] { g1, g2 } : new[] { g1 } };
 
     public static readonly Tesis[] Hepsi = {
-        T("gates", "Terminal genişletme", "Seviye başına +4 kapı. Kapı yetmezse yolcu memnuniyeti düşer.", 18e6, 120, 35e6, 180),
+        T("gates", "Terminal genişletme", "Seviye başına +2 kapı: terminal iki yanından uzar. Kapı yetmezse yolcu memnuniyeti düşer.", 18e6, 120, 35e6, 180),
         T("hangar", "Bakım hangarı", "Bakım maliyeti ve süresi %25 (2. seviye %45) azalır.", 12e6, 90, 20e6, 120),
         T("lounge", "CIP salonu", "Bu üsse dokunan rotalarda business talebi +%25, itibar +2.", 4e6, 45),
         T("cargo", "Kargo terminali", "Bu üsse dokunan uçuşlarda kargo geliri.", 15e6, 100),

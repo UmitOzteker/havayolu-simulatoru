@@ -14,6 +14,9 @@ Unity ile yapılmış bir havayolu yönetim oyunu.
 - Kule ve yer operasyonu: iniş, geri itme, taksi ve kalkış izinleri; yakıt, bagaj, ikram ve temizlik araçları
 - Acil çağrılarda uçağın havadaki canlı görüntüsü
 - Yeni pistler, helikopter hangarı ve geliştirdikçe büyüyen terminal
+- Terminal kapı sayısı tesis seviyesiyle büyür (7, 9, 11 kapı) ve yeni kanatlar gerçekten eklenir
+- Çeşitli trafik: her havayolu kendi filosundan uçak ve kendi renk düzeniyle gelir, uçaklar yerde birbirinin içine girmez
+- Çok daha fazla uyarı ve olay: 35 karar olayı ve günlük hava, trafik, bakım uyarıları
 - VIP filo: 31 helikopter ve iş jeti satın al, özel işlere gönder
 - Sponsorluk: sponsor anlaşmaları ve kendi sponsorlukların
 

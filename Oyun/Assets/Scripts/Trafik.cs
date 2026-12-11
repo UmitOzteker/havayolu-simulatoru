@@ -6,7 +6,7 @@ using UnityEngine;
 // Havalimanını kullanan diğer havayolları ve köşedeki kalkış-iniş tablosu.
 public partial class Oyun
 {
-    int TrafikSayisi => 2 + Havalimani.PistSayisi;
+    int TrafikSayisi => 2 + Havalimani.PistSayisi + Havalimani.Asama;
     Transform trafikKok;
     float trafikSayac = 2;
     bool tabloKucuk;
@@ -20,6 +20,49 @@ public partial class Oyun
         { "ANA", "NH" }, { "Japan Airlines", "JL" }, { "Korean Air", "KE" }, { "Thai Airways", "TG" }, { "Malaysia Airlines", "MH" }, { "Ethiopian Airlines", "ET" },
         { "Kenya Airways", "KQ" }, { "Royal Air Maroc", "AT" }, { "American Airlines", "AA" }, { "Delta Air Lines", "DL" }, { "United Airlines", "UA" }, { "Air Canada", "AC" },
         { "Aeroméxico", "AM" }, { "LATAM", "LA" }, { "Aerolíneas Argentinas", "AR" }, { "Qantas", "QF" } };
+
+    // havayollarının gerçek filolarına yakın uçak seçimi
+    static readonly Dictionary<string, string[]> Filolar = new Dictionary<string, string[]> {
+        { "Turkish Airlines", new[] { "A20N", "A21N", "B738", "B38M", "A321", "A333", "B77W", "A359", "B789", "A339" } },
+        { "Pegasus", new[] { "B38M", "A20N", "A21N", "A320" } }, { "AJet", new[] { "B38M", "A20N", "B738", "A321", "E295" } },
+        { "SunExpress", new[] { "B738", "B38M" } },
+        { "Lufthansa", new[] { "A320", "A21N", "A319", "A333", "A359", "B748", "A388", "B77W" } },
+        { "British Airways", new[] { "A320", "A21N", "A319", "A359", "B789", "B77W", "A388", "A35K" } },
+        { "Air France", new[] { "A320", "A21N", "A359", "B77W", "B789", "A388" } }, { "KLM", new[] { "E295", "B738", "B789", "B77W", "A333" } },
+        { "Emirates", new[] { "A388", "B77W", "B772" } }, { "Qatar Airways", new[] { "A359", "B77W", "A333", "B789", "A35K", "A388" } },
+        { "Ryanair", new[] { "B738", "B38M" } }, { "easyJet", new[] { "A320", "A20N", "A21N", "A319" } }, { "Wizz Air", new[] { "A21N", "A320" } },
+        { "Singapore Airlines", new[] { "A359", "B77W", "A388", "B789" } }, { "Cathay Pacific", new[] { "A359", "B77W", "A333" } },
+        { "Delta Air Lines", new[] { "A321", "B739", "A333", "B763", "A359" } }, { "United Airlines", new[] { "B738", "B39M", "B772", "B789", "B763" } },
+        { "American Airlines", new[] { "A321", "B738", "B772", "B789", "A333" } }, { "Ethiopian Airlines", new[] { "B738", "B789", "A359", "DH8D" } },
+        { "Japan Airlines", new[] { "B788", "B789", "B772", "A359" } }, { "ANA", new[] { "B788", "B789", "B77W", "B763" } },
+        { "Korean Air", new[] { "B77W", "A333", "B789", "A388" } }, { "Aegean", new[] { "A320", "A20N", "A21N" } },
+        { "SAS", new[] { "A20N", "A321", "CRJ9", "A333" } }, { "LOT", new[] { "E175", "E295", "B38M", "B789" } }, { "Air Astana", new[] { "A321", "B788", "E295" } },
+    };
+    static readonly string[] BolgeselTip = { "AT76", "DH8D", "CRJ9", "E175", "E290", "E295", "A221", "A223", "SU95" },
+        DarTip = { "A319", "A320", "A20N", "A21N", "A321", "B737", "B738", "B38M", "B39M", "B752", "C919" },
+        GenisTip = { "B763", "A332", "A333", "A339", "B788", "B789", "B78X", "A359", "A35K", "B772", "B77W", "B779", "B748", "A388" };
+
+    static string TipSec(string havayolu, double km)
+    {
+        bool Uyar(string k) { var t = Tip.Bul[k]; return t.Menzil >= km * 1.08 && (!t.Genis || km > 2200) && (km > 1200 || t.Yolcu < 260); }
+        string[] liste = Filolar.TryGetValue(havayolu, out var f) ? f : km > 4500 ? GenisTip : km > 1800 ? DarTip : BolgeselTip.Concat(DarTip).ToArray();
+        var uygun = liste.Where(Uyar).ToArray();
+        if (uygun.Length == 0) uygun = (km > 4500 ? GenisTip : DarTip).Where(Uyar).ToArray();
+        if (uygun.Length == 0) uygun = GenisTip;
+        return uygun[UnityEngine.Random.Range(0, uygun.Length)];
+    }
+
+    // her havayolu kendi renk düzenini taşır (gerçek boyamalar değil, adından türetilen sade bir düzen)
+    static Durumu Boyam(string ad)
+    {
+        uint h = 2166136261;
+        foreach (char c in ad) h = (h ^ c) * 16777619;
+        string[] govde = { "#f3f4f5", "#eceff1", "#f5f1e8", "#dfe4e8", "#f3f4f5", "#e6ebef", "#2e3947" };
+        string[] boya = { "#c0392b", "#1f5fa8", "#1e8449", "#6c3483", "#d68910", "#0e6655", "#b03a6a", "#2c3e50", "#e67e22", "#117a8b", "#7d3c98", "#a93226", "#1a5276", "#af601a", "#566573", "#28b463" };
+        string g = govde[h % 7], k = boya[(h >> 4) % 16], s = boya[(h >> 9) % 16];
+        if (g == "#2e3947" && (k == "#2c3e50" || k == "#566573")) k = "#e67e22";
+        return new Durumu { ad = "", kod = "", govde = g, kuyruk = k, serit = s, logo = "txt" };
+    }
 
     void TrafikTemizle()
     {
@@ -67,13 +110,8 @@ public partial class Oyun
             var buyuk = Meydan.Hepsi.Where(m => m.Boyut >= 4 && m.Kod != us).ToList();
             diger = buyuk[UnityEngine.Random.Range(0, buyuk.Count)].Kod;
         }
-        string[] dar = { "A20N", "B38M", "A321", "B738", "A320" }, genis = { "A333", "B77W", "B789", "A359" };
-        var liste = Meydan.Mesafe(us, diger) > 4500 ? genis : dar;
-        var tip = Tip.Bul[liste[UnityEngine.Random.Range(0, liste.Length)]];
-        // yabancı uçaklar logosuz ve yazısız, sade boyanır
-        string[] renkler = { "#6b7a89", "#8a4b4b", "#3f6f78", "#6d5f86", "#4f7058", "#8a6d45" };
-        string renk = renkler[UnityEngine.Random.Range(0, renkler.Length)];
-        var boya = new Durumu { ad = "", kod = "", kuyruk = renk, serit = renk, logo = "txt" };
+        var tip = Tip.Bul[TipSec(havayolu.Ad, Meydan.Mesafe(us, diger))];
+        var boya = Boyam(havayolu.Ad);
         var u = Ucak.Olustur(trafikKok, tip, kapi, boya, "YB" + kapi);
         u.id = -1 - kapi; u.yabanci = havayolu.Ad;
         HavayoluKodu.TryGetValue(havayolu.Ad, out var kod);

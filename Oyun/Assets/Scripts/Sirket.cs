@@ -518,6 +518,7 @@ public static partial class Sirket
             r.hPax += (e.yolcuE + e.yolcuB) * f * gurultu; r.hKap += (e.kapE + e.kapB) * f; r.hKar += gelir - gider;
         }
         OzelGun();
+        UyariGun();
         // sabit giderler
         Harca(1, (S.pilotlar.Sum(x => x.maas) + S.kabin * 550) / 7);
         foreach (var p in S.filo) { if (p.kira) Harca(7, p.aylik / 30.4); Harca(8, p.deger * .001 / 30.4 + 2200); }

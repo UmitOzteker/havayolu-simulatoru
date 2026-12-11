@@ -412,5 +412,18 @@ def vagon():
     return m
 
 
+def kapili(n, fn):
+    """Terminali n kapılık üretir (tesis seviyesine göre 7, 9, 11)."""
+    global KAPI
+    eski = KAPI
+    KAPI = n
+    try:
+        return fn()
+    finally:
+        KAPI = eski
+
+
+SAHNE += [("terminal_9", lambda: kapili(9, terminal)), ("terminal_11", lambda: kapili(11, terminal)),
+          ("terminal_kucuk_9", lambda: kapili(9, terminal_kucuk)), ("terminal_kucuk_11", lambda: kapili(11, terminal_kucuk))]
 SAHNE += [("terminal_kucuk", terminal_kucuk), ("kubbe", kubbe), ("taht", taht), ("katotopark", katotopark), ("metro", metro), ("vagon", vagon)]
 ARACLAR += [("heli", heli), ("rotor", rotor), ("kuyrukrotor", kuyrukrotor)]

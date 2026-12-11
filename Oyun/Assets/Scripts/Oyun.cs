@@ -135,7 +135,7 @@ public partial class Oyun : MonoBehaviour
                 var u = Ucak.Olustur(hangarKok, p.T, 0, S, p.reg);
                 Ucak.hepsi.Remove(u);
                 u.transform.localScale = Vector3.one * Mathf.Min(1, 50f / p.T.Kanat);
-                u.transform.position = new Vector3(260, 0, 74);
+                u.transform.position = new Vector3(318, 0, 117);
                 u.enabled = false;
             }
         }
@@ -292,18 +292,28 @@ public partial class Oyun : MonoBehaviour
     }
 
     // ---------- otomatik test: -cekim <klasör> ----------
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetActiveWindow();
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr sonra, int x, int y, int w, int hh, uint bayrak);
+
     IEnumerator Cekim()
     {
+        // test sessiz olsun ve ekranını kullanıcının görmediği bir yere taşınsın
+        AudioListener.volume = 0;
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        yield return null;
+        try { SetWindowPos(GetActiveWindow(), IntPtr.Zero, 20000, 20000, 0, 0, 0x15); } catch { }
+#endif
         var args = Environment.GetCommandLineArgs();
         string d = args[Array.IndexOf(args, "-cekim") + 1];
         Directory.CreateDirectory(d);
         IEnumerator Al(string ad)
         {
-            yield return new WaitForSecondsRealtime(.8f);
+            AudioListener.volume = 0;
+            yield return new WaitForSecondsRealtime(.3f);
             ScreenCapture.CaptureScreenshot(Path.Combine(d, ad + ".png"));
-            yield return new WaitForSecondsRealtime(.6f);
+            yield return new WaitForSecondsRealtime(.25f);
         }
-        yield return new WaitForSecondsRealtime(3);
+        yield return new WaitForSecondsRealtime(1.5f);
         yield return Al("01_baslangic");
         logoTaslak = "star"; yield return new WaitForSecondsRealtime(.5f);
         yield return Al("01b_logo");
@@ -347,18 +357,18 @@ public partial class Oyun : MonoBehaviour
         ekipSekme = 1; yield return Al("07b_basvurular");
         ekipSekme = 2; yield return Al("07c_kadro");
         ekipSekme = 0;
-        panel = -1; Gorunum(0); Time.timeScale = 1; yield return new WaitForSecondsRealtime(20); yield return Al("07d_trafik");
-        Debug.Log($"TEST trafik yabanci={Ucak.hepsi.Count(u => u.yabanci != null)} bizim={Ucak.hepsi.Count(u => u.yabanci == null)} {string.Join(" ", Ucak.hepsi.Where(u => u.yabanci != null).Select(u => u.ucusNo + ":" + u.durum))}");
+        panel = -1; Gorunum(0); Time.timeScale = 8; yield return new WaitForSecondsRealtime(5); Time.timeScale = 1; yield return Al("07d_trafik");
+        Debug.Log($"TEST trafik yabanci={Ucak.hepsi.Count(u => u.yabanci != null)} bizim={Ucak.hepsi.Count(u => u.yabanci == null)} {string.Join(" ", Ucak.hepsi.Where(u => u.yabanci != null).Select(u => u.ucusNo + ":" + u.tip.Kod + ":" + u.durum))}");
         Sirket.Insa("IST", 3); Sirket.Insa("IST", 4); for (int i = 0; i < 40; i++) Sirket.Gun();
         // kule ve yer hizmeti elle: istekleri bir "oyuncu" gibi yanıtlayarak tam bir tur
         {
-            Ucak.kuleElle = Ucak.yerElle = true; panel = -1; Gorunum(0); Time.timeScale = 3;
+            Ucak.kuleElle = Ucak.yerElle = true; panel = -1; Gorunum(0); Time.timeScale = 8;
             var verilen = new Dictionary<string, int>();
             void Say(string k) { verilen.TryGetValue(k, out var n); verilen[k] = n + 1; }
-            float bit = Time.unscaledTime + 150; int kare = 0; float sonraki = Time.unscaledTime + 4;
+            float bit = Time.unscaledTime + 40; int kare = 0; float sonraki = Time.unscaledTime + 3;
             while (Time.unscaledTime < bit)
             {
-                Time.timeScale = 3;
+                Time.timeScale = 8;
                 foreach (var u in Ucak.hepsi.ToList())
                 {
                     if (u.bekleme > 4 || u.Istek == Ucak.Izin.Yok)
@@ -376,7 +386,7 @@ public partial class Oyun : MonoBehaviour
                     for (int i = 1; i < 4; i++) u.HizmetBaslat(i);
                     if (u.hizmet.All(h => h == 2) && u.soru < 0 && u.ekSure <= 0) { u.BinisBaslat(); Say("binis"); }
                 }
-                if (Time.unscaledTime > sonraki && kare < 4) { yield return Al("30_kule_" + kare++); sonraki = Time.unscaledTime + 28; }
+                if (Time.unscaledTime > sonraki && kare < 4) { yield return Al("30_kule_" + kare++); sonraki = Time.unscaledTime + 9; }
                 yield return null;
             }
             Debug.Log("TEST kule " + string.Join(" ", verilen.Select(x => x.Key + "=" + x.Value)) + " rotar=" + kuleRotar + " durumlar=" + string.Join(",", Ucak.hepsi.Select(u => u.durum)));
@@ -387,7 +397,7 @@ public partial class Oyun : MonoBehaviour
         panel = -1; kirli = true; Gorunum(3); yield return Al("31_pist_insaat");
         for (int i = 0; i < 70; i++) Sirket.Gun();
         kirli = true; yield return new WaitForSecondsRealtime(1); yield return Al("32_iki_pist");
-        Time.timeScale = 3; yield return new WaitForSecondsRealtime(25); yield return Al("33_iki_pist_trafik");
+        Time.timeScale = 8; yield return new WaitForSecondsRealtime(7); yield return Al("33_iki_pist_trafik");
         Debug.Log($"TEST pist sayisi={Havalimani.PistSayisi} pistte={string.Join(",", Ucak.pistte.Select(u => u ? u.ucusNo : "-"))}"); Time.timeScale = 1;
         yaw = 25; pitch = 14; uzaklik = 150; odak = new Vector3(40, 6, 50); saat = 13; yield return Al("34_yakin");
         yaw = -140; pitch = 20; uzaklik = 340; yield return Al("35_kara_tarafi");
@@ -409,18 +419,25 @@ public partial class Oyun : MonoBehaviour
                 Debug.Log($"TEST asama={Havalimani.Asama} heli={helikopterler.Count}");
             }
             yaw = 205; pitch = 24; uzaklik = 400; yield return Al("41_kara");
-            Time.timeScale = 4; yield return new WaitForSecondsRealtime(9);
+            Time.timeScale = 8; yield return new WaitForSecondsRealtime(4);
             saat = 22; odak = new Vector3(0, 8, 80); yaw = 20; pitch = 18; uzaklik = 300; yield return Al("43_asama_gece"); saat = 13;
+            foreach (int g in new[] { 3, 2 })
+            {
+                Array.Clear(sv, 0, sv.Length); sv[0] = g; sv[heli] = 2; sv[2] = sv[3] = sv[4] = sv[5] = sv[6] = sv[8] = 1;
+                kirli = true; Time.timeScale = 6; yield return new WaitForSecondsRealtime(3);
+                odak = new Vector3(0, 6, 80); yaw = 12; pitch = 24; uzaklik = 470; saat = 13; yield return Al("44_kapi_" + Havalimani.KapiSayisi);
+                Debug.Log($"TEST kapi seviye={g} kapi={Havalimani.KapiSayisi} ucak=" + string.Join(",", Ucak.hepsi.Where(u => !u.ozel).Select(u => u.tip.Kod + (u.yabanci != null ? "*" : "")).Distinct()));
+            }
             Array.Copy(eski, sv, eski.Length); kirli = true; Time.timeScale = 1; Gorunum(0);
         }
         // VIP filo: al, göreve gönder, kuleden yönet, sponsorluk
         {
             S.nakit += 600e6; S.itibar = 80; usNo = 0;
             foreach (var kod in new[] { "R66", "H145", "AW139", "MI17", "KA32", "G650", "SF50", "F8X" }) Sirket.OzelAl(OzelTip.Bul[kod]);
-            panel = 9; vipSekme = 2; vipTur = 0; yield return new WaitForSecondsRealtime(2); yield return Al("50_vip_al_heli");
-            vipTur = 1; yield return new WaitForSecondsRealtime(2); yield return Al("51_vip_al_jet");
+            panel = 9; vipSekme = 2; vipTur = 0; yield return new WaitForSecondsRealtime(1); yield return Al("50_vip_al_heli");
+            vipTur = 1; yield return new WaitForSecondsRealtime(1); yield return Al("51_vip_al_jet");
             vipSekme = 0; yield return Al("52_vip_isler");
-            vipSekme = 1; yield return new WaitForSecondsRealtime(2); yield return Al("53_vip_filo");
+            vipSekme = 1; yield return new WaitForSecondsRealtime(1); yield return Al("53_vip_filo");
             panel = -1; kirli = true; Time.timeScale = 1; takip = null; odak = new Vector3(0, 4, -20); yaw = 8; pitch = 30; uzaklik = 330; saat = 13; yield return Al("54_apron");
             odak = new Vector3(110, 4, -28); yaw = -25; pitch = 18; uzaklik = 100; yield return Al("55_helikopterler");
             odak = new Vector3(-130, 4, -28); yaw = 25; pitch = 20; uzaklik = 130; yield return Al("56_jetler");
@@ -428,11 +445,11 @@ public partial class Oyun : MonoBehaviour
             foreach (var a in S.ozelFilo) { var i = S.isler.FirstOrDefault(x => Sirket.Uygun(a, x)); if (i != null) { Sirket.IseGonder(a, i); if (a.bitis > 0) { gonderilen++; a.bitis = S.gun + 3; } } }
             Ucak.kuleElle = true; var izinler = new Dictionary<string, int>(); var haller = new HashSet<string>();
             void Say(string k) { izinler.TryGetValue(k, out var n); izinler[k] = n + 1; }
-            float bit = Time.unscaledTime + 55; bool dondu = false; int kare = 0;
+            float bit = Time.unscaledTime + 26; bool dondu = false; int kare = 0;
             while (Time.unscaledTime < bit)
             {
-                Time.timeScale = 6;
-                if (!dondu && Time.unscaledTime > bit - 38) { for (int i = 0; i < 4; i++) Sirket.Gun(); dondu = true; }
+                Time.timeScale = 8;
+                if (!dondu && Time.unscaledTime > bit - 18) { for (int i = 0; i < 4; i++) Sirket.Gun(); dondu = true; }
                 foreach (var h in helikopterler) { haller.Add(h.hal.ToString()); if (h.IzinIstiyor && h.bekleme > 4) { h.IzinVer(); Say("heli"); } }
                 foreach (var u in Ucak.hepsi.ToList())
                 {
@@ -443,7 +460,7 @@ public partial class Oyun : MonoBehaviour
                     else if (u.Istek == Ucak.Izin.Taksi) { u.TaksiIzni(0); if (u.ozel) Say("jet-taksi"); }
                     else if (u.durum == Durum.Kalkis || !Ucak.pistte[u.pist]) { u.KalkisIzni(); if (u.ozel) Say("jet-kalkis"); }
                 }
-                if (Time.unscaledTime > bit - 55 + 6 + kare * 6 && kare < 2) yield return Al("57_gorev_" + kare++);
+                if (Time.unscaledTime > bit - 26 + 4 + kare * 6 && kare < 2) yield return Al("57_gorev_" + kare++);
                 yield return null;
             }
             Ucak.kuleElle = false; Time.timeScale = 1;
@@ -459,14 +476,14 @@ public partial class Oyun : MonoBehaviour
         panel = 5; yield return Al("09_finans");
         panel = 6; yield return Al("10_rakipler");
         panel = -1; Gorunum(3); yield return Al("11_insaat_3d");
-        Gorunum(0); Time.timeScale = 1; yield return new WaitForSecondsRealtime(4); yield return Al("12_genel");
+        Gorunum(0); Time.timeScale = 1; yield return new WaitForSecondsRealtime(2); yield return Al("12_genel");
         var o = Sirket.Baglam(Sirket.Kararlar[0], S.filo.First(p => p.rota != 0));
         OlayAc(o.Value.Item1, o.Value.Item2); Sorgula("kaptan"); Sorgula("kabin");
-        yield return new WaitForSecondsRealtime(11); yield return Al("13_acil");
+        yield return new WaitForSecondsRealtime(8); yield return Al("13_acil");
         foreach (var kimlik in new[] { "eng", "smoke", "turb", "bird" })
         {
             var cb = Sirket.Baglam(Sirket.Kararlar.First(k => k.id == kimlik), S.filo.First(p => p.rota != 0));
-            sonuc = null; OlayAc(cb.Value.Item1, cb.Value.Item2); yield return new WaitForSecondsRealtime(2.5f); yield return Al("13_canli_" + kimlik);
+            sonuc = null; OlayAc(cb.Value.Item1, cb.Value.Item2); yield return new WaitForSecondsRealtime(1.5f); yield return Al("13_canli_" + kimlik);
         }
         OlayAc(o.Value.Item1, o.Value.Item2); yield return new WaitForSecondsRealtime(1);
         KararVer(karar.sec[0]); yield return Al("13b_sonuc");
@@ -474,11 +491,11 @@ public partial class Oyun : MonoBehaviour
         sonuc = null; karar = null;
         var kb = Sirket.Baglam(Sirket.Kararlar.First(k => k.id == "eng"), S.filo.First(p => p.rota != 0));
         OlayAc(kb.Value.Item1, kb.Value.Item2); int kazaOnce = S.filo.Count; KazaYasandi(baglam);
-        yield return new WaitForSecondsRealtime(9); yield return Al("13c_kaza");
+        yield return new WaitForSecondsRealtime(5); yield return Al("13c_kaza");
         Debug.Log($"TEST kaza filo={kazaOnce}->{S.filo.Count} olasilik={Sirket.KazaOlasiligi(karar, 1, baglam.p):0.000}/{Sirket.KazaOlasiligi(karar, 0, baglam.p):0.000}");
         sonuc = null; karar = null; kaza = false; bekleyen.Clear();
         Gorunum(0); anonsAra = 0; AnonsYap(Ucak.hepsi.First(u => u.yabanci == null), Durum.Binis);
-        yield return new WaitForSecondsRealtime(3); yield return Al("14_anons");
+        yield return new WaitForSecondsRealtime(2); yield return Al("14_anons");
         Debug.Log($"TEST anons klip={(anonsIs?.klip ? anonsIs.klip.length.ToString("0.0") : "yok")}");
 
         for (int i = 0; i < 2; i++)
