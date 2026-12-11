@@ -1,0 +1,361 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+
+// Sahneyi kurar; zaman, kamera, gün-gece ve 3D ile şirketi eşler.
+public partial class Oyun : MonoBehaviour
+{
+    const float GunSuresi = 6f;
+    Camera cam;
+    Light gunes;
+    Transform ucakKok, meydanKok, hangarKok;
+    float yaw = 20, pitch = 24, uzaklik = 210, saat = 13f, gunSayac, hiz = 1;
+    Vector3 odak = new Vector3(0, 4, 14);
+    Ucak takip;
+    int usNo;
+    string meydanImza = "", boyaImza = "", hangarImza = "";
+    bool kirli, test, suruklemeUi;
+
+    [RuntimeInitializeOnLoadMethod]
+    static void Basla() { new GameObject("Oyun").AddComponent<Oyun>(); }
+
+    string Us => Sirket.S == null ? "IST" : Sirket.S.usler[usNo % Sirket.S.usler.Count];
+
+    void Awake()
+    {
+        Application.targetFrameRate = 60;
+        QualitySettings.shadows = ShadowQuality.All;
+        QualitySettings.shadowDistance = 900;
+        QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
+        QualitySettings.shadowCascades = 4;
+        QualitySettings.antiAliasing = 4;
+
+        test = Environment.GetCommandLineArgs().Contains("-cekim");
+        Meydan.Yukle();
+        Sirket.KayitYolu = Path.GetFullPath(Path.Combine(Application.dataPath, "../..", test ? "kayit-test.json" : "kayit.json"));
+        Logo.Klasor = Path.GetFullPath(Path.Combine(Application.dataPath, "../..", "logolar"));
+        Sirket.Bildir = Duyur;
+        Sirket.Degisti += () => kirli = true;
+
+        cam = new GameObject("Kamera").AddComponent<Camera>();
+        cam.gameObject.tag = "MainCamera";
+        cam.gameObject.AddComponent<AudioListener>();
+        cam.fieldOfView = 42; cam.farClipPlane = 3500; cam.nearClipPlane = 1f; cam.allowMSAA = true;
+
+        gunes = new GameObject("Gunes").AddComponent<Light>();
+        gunes.type = LightType.Directional; gunes.shadows = LightShadows.Soft; gunes.shadowStrength = .75f;
+        RenderSettings.sun = gunes;
+        RenderSettings.skybox = new Material(Resources.Load<Material>("Gok"));
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogStartDistance = 600; RenderSettings.fogEndDistance = 2600;
+
+        devamVar = !test && Sirket.Yukle();
+        if (!devamVar) Sirket.S = null;
+        Esle();
+        if (test) StartCoroutine(Cekim());
+    }
+
+    // 3D sahneyi şirketin durumuna göre günceller.
+    void Esle()
+    {
+        kirli = false;
+        var S = Sirket.S;
+        string us = Us;
+        var seviye = S == null ? new int[9] : Sirket.Seviye(us);
+        var insaat = S == null ? new List<Insaat>() : S.insaatlar.Where(x => x.us == us).ToList();
+        string imza = us + string.Join(",", seviye) + "|" + string.Join(",", insaat.Select(x => x.tesis + ":" + (S.gun - x.bas) * 10 / Mathf.Max(1, x.bit - x.bas)));
+        if (imza != meydanImza)
+        {
+            meydanImza = imza;
+            if (meydanKok) Destroy(meydanKok.gameObject);
+            meydanKok = new GameObject("Havalimani").transform;
+            Havalimani.Kur(meydanKok, Meydan.Bul[us].Ad, seviye, insaat);
+        }
+
+        var marka = S ?? Taslak();
+        string boya = (S == null ? "vitrin" : us) + marka.ad + marka.kod + marka.kuyruk + marka.serit + marka.logo + marka.logoDosya;
+        if (boya != boyaImza || !ucakKok)
+        {
+            boyaImza = boya;
+            if (ucakKok) Destroy(ucakKok.gameObject);
+            if (hangarKok) Destroy(hangarKok.gameObject);
+            hangarKok = null;
+            Ucak.hepsi.Clear(); Ucak.pisttekI = null; takip = null;
+            ucakKok = new GameObject("Ucaklar").transform;
+        }
+        if (S == null) { Vitrin(marka); return; }
+
+        // kapıda gösterilecek uçaklar: bu üsse bağlı hatlardakiler, sonra boştakiler
+        bool Burada(Plane p) { var r = Sirket.HatBul(p.rota); return r != null ? (r.a == us || r.b == us) : usNo % S.usler.Count == 0; }
+        var liste = S.filo.Where(p => p.durum == "ok" && Burada(p)).OrderBy(p => p.rota == 0 ? 1 : 0).Take(Havalimani.KapiSayisi).ToList();
+
+        foreach (var u in Ucak.hepsi.ToList())
+            if (!liste.Any(p => p.id == u.id && p.rota == u.rota)) { Ucak.hepsi.Remove(u); if (takip == u) takip = null; Destroy(u.transform.parent.gameObject); }
+
+        var dolu = new HashSet<int>(Ucak.hepsi.Select(u => u.kapi));
+        int yeni = 0;
+        foreach (var p in liste)
+        {
+            if (Ucak.hepsi.Any(u => u.id == p.id)) continue;
+            int kapi = Enumerable.Range(0, Havalimani.KapiSayisi).First(i => !dolu.Contains(i)); dolu.Add(kapi);
+            var u = Ucak.Olustur(ucakKok, p.T, kapi, S, p.reg);
+            u.id = p.id; u.rota = p.rota; u.ucusNo = Sirket.SeferNo(p);
+            var r = Sirket.HatBul(p.rota);
+            if (r == null) { u.sehir = "—"; u.BostaBaslat(); }
+            else
+            {
+                u.sehir = Meydan.Bul[r.a == us ? r.b : r.a].Ad;
+                if (yeni % 3 == 2) u.UzaktaBaslat(5 + yeni * 6); else u.KapidaBaslat(3 + yeni * 8);
+            }
+            yeni++;
+        }
+
+        // bakımdaki bir uçak hangarda durur
+        var bakim = usNo % S.usler.Count == 0 ? S.filo.Where(p => p.durum == "mx").Take(1).ToList() : new List<Plane>();
+        string hi = string.Join(",", bakim.Select(p => p.id));
+        if (hi != hangarImza || !hangarKok)
+        {
+            hangarImza = hi;
+            if (hangarKok) Destroy(hangarKok.gameObject);
+            hangarKok = new GameObject("Hangar").transform;
+            foreach (var p in bakim)
+            {
+                var u = Ucak.Olustur(hangarKok, p.T, 0, S, p.reg);
+                Ucak.hepsi.Remove(u);
+                u.transform.localScale = Vector3.one * Mathf.Min(1, 50f / p.T.Kanat);
+                u.transform.position = new Vector3(260, 0, 74);
+                u.enabled = false;
+            }
+        }
+    }
+
+    // başlangıç ekranının arkasında örnek uçaklar
+    void Vitrin(Durumu marka)
+    {
+        if (Ucak.hepsi.Count > 0) return;
+        string[] tipler = { "A20N", "B38M", "A321", "A223", "A20N" };
+        for (int i = 0; i < tipler.Length; i++)
+        {
+            var u = Ucak.Olustur(ucakKok, Tip.Bul[tipler[i]], i + 1, marka, "TC-ORN" + i);
+            u.ucusNo = marka.kod + " " + (101 + i); u.sehir = "—"; u.BostaBaslat();
+        }
+    }
+
+    bool Duraklatildi => baslangic || karar != null || sonuc != null || secici || onay != null || kabin != null || (Sirket.S != null && Sirket.S.iflas);
+
+    void Update()
+    {
+        while (isler.Count > 0) isler.Dequeue()();
+        Time.timeScale = Duraklatildi && !baslangic ? 0 : hiz;
+        if (!test && !Duraklatildi && Sirket.S != null)
+        {
+            gunSayac += Time.deltaTime;
+            if (gunSayac >= GunSuresi)
+            {
+                gunSayac -= GunSuresi;
+                Sirket.Gun();
+                if (Sirket.S.insaatlar.Count > 0 && Sirket.S.gun % 5 == 0) kirli = true;
+                var o = Sirket.OlayDene();
+                if (o != null) OlayAc(o.Value.Item1, o.Value.Item2);
+            }
+        }
+        if (baslangic && Sirket.S == null && Taslak().Imza() != boyaImza.Replace("vitrin", "")) kirli = true;
+        if (kirli) Esle();
+        OnizlemeGuncelle();
+        saat = Mathf.Repeat(saat + Time.deltaTime / 40f, 24f);
+        Isik();
+        Kamera();
+        if (Input.GetKeyDown(KeyCode.Escape)) { takip = null; if (secici) secici = false; else if (kabin != null) kabin = null; else if (onay != null) onay = null; else if (ucuslarAcik || gorunumAcik) ucuslarAcik = gorunumAcik = false; else panel = -1; }
+        if (Input.GetKeyDown(KeyCode.F11)) Screen.fullScreen = !Screen.fullScreen;
+    }
+
+    void OnApplicationQuit() { if (!baslangic) Sirket.Kaydet(); }
+
+    void Isik()
+    {
+        float yuk = Mathf.Sin((saat - 6) / 12f * Mathf.PI);           // güneş yüksekliği
+        float gun = Mathf.Clamp01(yuk * 2.2f + .25f);
+        gunes.transform.rotation = Quaternion.Euler(Mathf.Max(6, yuk * 55), (saat - 12) * 12 - 20, 0);
+        gunes.intensity = Mathf.Lerp(.12f, 1.15f, gun);
+        gunes.color = Color.Lerp(new Color(.55f, .65f, 1f), Color.Lerp(new Color(1f, .62f, .36f), new Color(1f, .96f, .9f), Mathf.Clamp01(yuk * 2.5f)), gun);
+        RenderSettings.ambientSkyColor = Color.Lerp(new Color(.10f, .13f, .22f), new Color(.55f, .66f, .82f), gun);
+        RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.07f, .09f, .14f), new Color(.46f, .5f, .52f), gun);
+        RenderSettings.ambientGroundColor = Color.Lerp(new Color(.04f, .04f, .05f), new Color(.2f, .2f, .17f), gun);
+        RenderSettings.fogColor = Color.Lerp(new Color(.04f, .06f, .11f), new Color(.68f, .79f, .9f), gun);
+        RenderSettings.skybox.SetFloat("_Exposure", Mathf.Lerp(.12f, 1.1f, gun));
+        float gece = 1 - gun;
+        Havalimani.CamMat.SetColor("_EmissionColor", new Color(1f, .78f, .45f) * gece * 1.1f);
+        Havalimani.SehirMat.SetColor("_EmissionColor", new Color(1f, .78f, .42f) * gece * .9f);
+        Havalimani.PistLambaMat.SetColor("_EmissionColor", new Color(1f, .8f, .5f) * (.25f + gece * 1.6f));
+    }
+
+    void Kamera()
+    {
+        float h = Screen.height / 900f;
+        var m = new Vector2(Input.mousePosition.x / h, (Screen.height - Input.mousePosition.y) / h);
+        bool panelde = Duraklatildi || uiAlanlari.Any(r => r.Contains(m));
+        if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) suruklemeUi = panelde;
+        if (!suruklemeUi && !panelde)
+        {
+            if (Input.GetMouseButton(0)) { yaw += Input.GetAxisRaw("Mouse X") * 3.2f; pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 2.4f, 4, 85); }
+            if (Input.GetMouseButton(1) || Input.GetMouseButton(2))
+            {
+                takip = null;
+                var sag = cam.transform.right; var ileri = Vector3.Cross(sag, Vector3.up);
+                odak -= (sag * Input.GetAxisRaw("Mouse X") + ileri * Input.GetAxisRaw("Mouse Y")) * uzaklik * .02f;
+            }
+        }
+        if (!panelde) uzaklik = Mathf.Clamp(uzaklik * (1 - Input.mouseScrollDelta.y * .1f), 28, 900);
+        float dt = Time.unscaledDeltaTime;
+        if (GUIUtility.keyboardControl == 0 && !baslangic && !secici)
+        {
+            float kx = (Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0);
+            float kz = (Input.GetKey(KeyCode.W) ? 1 : 0) - (Input.GetKey(KeyCode.S) ? 1 : 0);
+            if (kx != 0 || kz != 0) { takip = null; odak += Quaternion.Euler(0, yaw, 0) * new Vector3(kx, 0, kz) * uzaklik * .7f * dt; }
+        }
+        if (takip) odak = takip.transform.position + Vector3.up * 5;
+        var rot = Quaternion.Euler(pitch, yaw, 0);
+        var pos = odak - rot * Vector3.forward * uzaklik;
+        pos.y = Mathf.Max(2, pos.y);
+        cam.transform.position = pos;
+        cam.transform.LookAt(odak);
+        // panel açıkken görüntüyü sağa kaydır
+        cam.ResetProjectionMatrix();
+        if (panel >= 0 && !baslangic) { var pm = cam.projectionMatrix; pm.m02 = -(PanelGenislik * h) / Screen.width; cam.projectionMatrix = pm; }
+    }
+
+    void Gorunum(int i)
+    {
+        takip = null;
+        if (i == 0) { odak = new Vector3(0, 4, 14); yaw = 20; pitch = 24; uzaklik = 210; }
+        if (i == 1) { odak = new Vector3(Havalimani.KapiX(2) - 6, 4, 36); yaw = 42; pitch = 17; uzaklik = 78; }
+        if (i == 2) { odak = new Vector3(190, 6, Havalimani.PistZ + 10); yaw = -52; pitch = 10; uzaklik = 140; }
+        if (i == 3) { odak = new Vector3(0, 6, 160); yaw = 6; pitch = 46; uzaklik = 380; }
+    }
+
+    // test: bütün tipleri adlarıyla yan yana çizer
+    void Galeri(string klasor, string ad, Vector3 bakis, int bas, int adet)
+    {
+        var kam = new GameObject("galeriKam").AddComponent<Camera>();
+        var rt = new RenderTexture(2400, 1500, 24) { antiAliasing = 4 };
+        kam.targetTexture = rt; kam.clearFlags = CameraClearFlags.SolidColor; kam.backgroundColor = Yapi.Hex("#6c93b3");
+        kam.orthographic = true; kam.orthographicSize = 112; kam.farClipPlane = 900;
+        kam.transform.rotation = Quaternion.LookRotation(-bakis.normalized);
+        var merkez = new Vector3(0, 5000, 0);
+        kam.transform.position = merkez + bakis.normalized * 400;
+        var kok = new GameObject("galeri").transform;
+        var marka = Sirket.S;
+        for (int i = 0; i < adet && bas + i < Tip.Hepsi.Count; i++)
+        {
+            var t = Tip.Hepsi[bas + i];
+            var u = Ucak.Olustur(kok, t, 0, marka, "G" + i);
+            Ucak.hepsi.Remove(u); u.enabled = false;
+            u.transform.localScale = Vector3.one;
+            var yer = merkez + kam.transform.right * ((i % 4 - 1.5f) * 89) + kam.transform.up * ((2 - i / 4) * 43);
+            u.transform.position = yer - Vector3.up * 5;
+            Yapi.Yazi(kok, yer - kam.transform.up * 17 + bakis.normalized * 80, kam.transform.rotation, t.Ad, 4.2f, Color.white);
+        }
+        kam.Render();
+        var eski = RenderTexture.active; RenderTexture.active = rt;
+        var doku = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+        doku.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); doku.Apply();
+        RenderTexture.active = eski;
+        File.WriteAllBytes(Path.Combine(klasor, ad + ".png"), doku.EncodeToPNG());
+        kok.gameObject.SetActive(false);
+        Destroy(kok.gameObject); Destroy(kam.gameObject);
+    }
+
+    // ---------- otomatik test: -cekim <klasör> ----------
+    IEnumerator Cekim()
+    {
+        var args = Environment.GetCommandLineArgs();
+        string d = args[Array.IndexOf(args, "-cekim") + 1];
+        Directory.CreateDirectory(d);
+        IEnumerator Al(string ad)
+        {
+            yield return new WaitForSecondsRealtime(.8f);
+            ScreenCapture.CaptureScreenshot(Path.Combine(d, ad + ".png"));
+            yield return new WaitForSecondsRealtime(.6f);
+        }
+        yield return new WaitForSecondsRealtime(3);
+        yield return Al("01_baslangic");
+        logoTaslak = "star"; yield return new WaitForSecondsRealtime(.5f);
+        yield return Al("01b_logo");
+        logoDosyaTaslak = "ayasofya-amblem.png"; yield return new WaitForSecondsRealtime(.5f);
+        yield return Al("01c_kendi_logom");
+        Sirket.YeniOyun("Ayasofya Hava Yolları", "AY", "#13294b", "#c9a227", "IST", "star", "ayasofya-amblem.png");
+        baslangic = false;
+        var S = Sirket.S;
+        panel = 0; yeniRota = true; plan.nereden = "IST"; plan.nereye = "LHR"; plan.ucak = S.filo[0].id; PlanFiyat();
+        yield return Al("02_rota_plan");
+        SeciciAc(0); ara = "izm";
+        yield return Al("03_varis_secimi");
+        secici = false; ara = "";
+        string[] hedef = { "LHR", "AYT", "ESB" };
+        for (int i = 0; i < 3; i++)
+        {
+            var p = S.filo[i]; double mes = Meydan.Mesafe("IST", hedef[i]);
+            Sirket.RotaAc("IST", hedef[i], p, Sirket.AzamiSefer(mes, p.T) * 2 / 3, Math.Round(Sirket.RefFiyat(mes) * 1.05), Math.Round(Sirket.RefBus(mes)));
+        }
+        Sirket.EkibiTamamla(); plan.nereye = null;
+        for (int i = 0; i < 35; i++) Sirket.Gun();
+        Debug.Log($"TEST 35gun nakit={Sirket.Para(S.nakit)} haftaKar={Sirket.Para(S.haftalar.Last().kar)} " + string.Join(" ", S.hatlar.Select(h => $"{h.b}:kar={Sirket.Para(h.sonKar)},doluluk={h.sonLf:0.00}")));
+        yeniRota = false; acikHat = 0;
+        yield return Al("04_rotalar");
+        acikHat = S.hatlar[0].id; yield return Al("04b_rota_ayrinti"); acikHat = 0;
+        panel = 1; yield return Al("05_filo");
+        acikUcak = S.filo[0].id; yield return Al("05b_ucak_ayrinti"); acikUcak = 0;
+        panel = -1; ucuslarAcik = true; yield return Al("05c_ucuslar"); ucuslarAcik = false; gorunumAcik = true; yield return Al("05d_gorunum"); gorunumAcik = false;
+        panel = 2; yield return Al("06_pazar");
+        var teklif = S.pazar.First(x => x.tip == "A20N"); KabinAc(teklif, null);
+        kabin.bus = 16; kabin.eko = 138; kabin.renk = KoltukRenkleri[2];
+        yield return Al("06b_kabin");
+        int once = S.filo.Count; Sirket.Al(teklif, kabin.eko, kabin.bus, kabin.renk); kabin = null;
+        var yeni = S.filo.Last();
+        Debug.Log($"TEST kabin eko={Sirket.EkoKoltuk(yeni)} bus={yeni.bus} renk={yeni.renk} filo={once}->{S.filo.Count}");
+        panel = 8; yield return Al("06c_ayarlar");
+        panel = -1; takip = Ucak.hepsi.FirstOrDefault(); uzaklik = 42; yaw = 62; pitch = 10; saat = 13;
+        yield return Al("06d_kuyruk_logo");
+        takip = null; Gorunum(0);
+        panel = 3; yield return Al("07_ekip");
+        Sirket.Insa("IST", 3); Sirket.Insa("IST", 4); for (int i = 0; i < 40; i++) Sirket.Gun();
+        panel = 4; yield return Al("08_us");
+        panel = 5; yield return Al("09_finans");
+        panel = 6; yield return Al("10_rakipler");
+        panel = -1; Gorunum(3); yield return Al("11_insaat_3d");
+        Gorunum(0); Time.timeScale = 1; yield return new WaitForSecondsRealtime(4); yield return Al("12_genel");
+        var o = Sirket.Baglam(Sirket.Kararlar[0], S.filo.First(p => p.rota != 0));
+        OlayAc(o.Value.Item1, o.Value.Item2); sorulanUcak = sorulanYolcu = true;
+        yield return Al("13_acil");
+
+        for (int i = 0; i < 2; i++)
+        {
+            Galeri(d, "20_yan_" + i, new Vector3(1, .04f, 0), i * 20, 20);
+            yield return null;
+            Galeri(d, "21_capraz_" + i, new Vector3(1, .75f, .8f), i * 20, 20);
+            yield return null;
+        }
+
+        // kural testi: bütün olayların bütün seçenekleri + iki yıl
+        karar = null; sonuc = null;
+        int hata = 0;
+        foreach (var k in Sirket.Kararlar)
+            foreach (var sec in k.sec)
+            {
+                try { var c = Sirket.Baglam(k, S.filo.First(p => p.rota != 0)); if (c != null) { k.metin(c.Value.Item2); sec.sonuc(c.Value.Item2); } }
+                catch (Exception e) { hata++; Debug.LogError(k.id + ": " + e); }
+                foreach (var p in S.filo) p.durum = "ok";
+            }
+        for (int i = 0; i < 730 && !S.iflas; i++) { Sirket.Gun(); if (Sirket.EkipEksik()) Sirket.EkibiTamamla(); }
+        Debug.Log($"TEST olaySayisi={Sirket.Kararlar.Length} hata={hata} gun={S.gun} iflas={S.iflas} nakit={Sirket.Para(S.nakit)} borc={Sirket.Para(S.borc)} itibar={S.itibar:0} sonHaftaKar={Sirket.Para(S.haftalar.Last().kar)} filo={S.filo.Count}");
+        Sirket.Kaydet();
+        bool ok = Sirket.Yukle();
+        Debug.Log($"TEST kayit={ok} gun={Sirket.S.gun} ucak={Sirket.S.filo.Count} hat={Sirket.S.hatlar.Count}");
+        File.Delete(Sirket.KayitYolu);
+        Application.Quit();
+    }
+}
