@@ -413,6 +413,21 @@ public static partial class Sirket
         Harca(8, x.maas * 4); S.pilotlar.Add(x); S.basvuru.Remove(x); Kaydet();
     }
 
+    public const double EgitimBedeli = 40e3, TerfiBedeli = 30e3;
+    public static void Egit(Pilot x, string aile)
+    {
+        if (S.nakit < EgitimBedeli) { Bildir("Eğitim için nakit yetersiz."); return; }
+        Harca(8, EgitimBedeli); x.aile = aile; x.egitim = S.gun + 21;
+        HaberEkle(x.ad + " " + aile + " eğitimine gitti (21 gün).", false, true); Kaydet();
+    }
+    public static void Terfi(Pilot x)
+    {
+        if (x.kaptan) return;
+        if (S.nakit < TerfiBedeli) { Bildir("Terfi eğitimi için nakit yetersiz."); return; }
+        Harca(8, TerfiBedeli); x.kaptan = true; x.egitim = S.gun + 14; x.maas = Math.Round((3000 + x.saat * .09) / 50) * 50;
+        HaberEkle(x.ad + " kaptanlığa yükseliyor (14 gün eğitim).", false, true); Kaydet();
+    }
+
     // ---------- günlük simülasyon ----------
     static double IptalOrani(Hat r)
     {
@@ -516,6 +531,7 @@ public static partial class Sirket
     }
     static void HaftaKapat()
     {
+        foreach (var x in S.pilotlar) if (x.egitim <= S.gun) x.saat += 18;   // pilotlar uçtukça tecrübe kazanır
         var h = new Hafta { gun = S.gun, gelir = S.hGelir, gider = S.hGider.Sum() };
         S.haftalar.Add(h); if (S.haftalar.Count > 26) S.haftalar.RemoveAt(0);
         foreach (var r in S.hatlar)
