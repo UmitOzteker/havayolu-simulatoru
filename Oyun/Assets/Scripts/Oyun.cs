@@ -292,7 +292,7 @@ public partial class Oyun : MonoBehaviour
     }
 
     // -model KOD,KOD: her uçağı yan, önden ve arkadan yakın çeker (model incelemesi için)
-    void YakinCek(string klasor, string kod, Durumu marka)
+    void YakinCek(string klasor, string kod, Durumu marka, string dosya = null)
     {
         var t = Tip.Bul[kod];
         var kam = new GameObject("yakinKam").AddComponent<Camera>();
@@ -318,7 +318,7 @@ public partial class Oyun : MonoBehaviour
         var doku = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
         doku.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); doku.Apply();
         RenderTexture.active = eski;
-        File.WriteAllBytes(Path.Combine(klasor, "model_" + kod + ".png"), doku.EncodeToPNG());
+        File.WriteAllBytes(Path.Combine(klasor, "model_" + (dosya ?? kod) + ".png"), doku.EncodeToPNG());
         kok.gameObject.SetActive(false); Destroy(kok.gameObject); Destroy(kam.gameObject);
     }
 
@@ -367,6 +367,14 @@ public partial class Oyun : MonoBehaviour
             odak = new Vector3(215, 30, 190); yaw = 60; pitch = 6; uzaklik = 170; yield return Al("maks_6b_kule");
             odak = new Vector3(-190, 3, 40); yaw = 40; pitch = 18; uzaklik = 80; yield return Al("maks_7_araclar");
             saat = 21.5f; odak = new Vector3(0, 6, 20); yaw = 20; pitch = 30; uzaklik = 700; yield return new WaitForSecondsRealtime(1); yield return Al("maks_5_gece");
+            Application.Quit(); yield break;
+        }
+        if (args.Contains("-markalar"))
+        {
+            string kl = args[Array.IndexOf(args, "-cekim") + 1]; Directory.CreateDirectory(kl);
+            int n = 0;
+            foreach (var ad in Markalar.Adlar()) { YakinCek(kl, "A320", Markalar.Boya(ad), "marka_" + (++n).ToString("000")); yield return null; }
+            Debug.Log("TEST markalar=" + n);
             Application.Quit(); yield break;
         }
         if (args.Contains("-model"))

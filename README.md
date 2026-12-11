@@ -19,6 +19,7 @@ Unity ile yapılmış bir havayolu yönetim oyunu.
 - Çok daha fazla uyarı ve olay: 35 karar olayı ve günlük hava, trafik, bakım uyarıları
 - Ana terminal: kemerli cam bölmeler, ağaç kolonlar ve yelken çatı (İstanbul Havalimanı esinli)
 - Pistler: en çok 5 (4 seviye), yaklaşma ışıkları, Kule panelinde kısa pist düğmeleri
+- Havayolu boyaları: 110 şirket (rakipler + yeni trafik şirketleri) marka renkleri, kuyruk işareti ve gövde yazısıyla iner
 - Uydu terminal: ana terminalin karşısında ikinci bir iskele, +4 kapı (iki seviye); pistler daha geride
 - İkinci uydu iskelesi: kendi taksi yoluyla, +4/+8 kapı (C kapıları); pistler iskeleler büyüdükçe uzağa kayar
 - VIP filo: 31 helikopter ve iş jeti satın al, özel işlere gönder

@@ -101,8 +101,9 @@ public partial class Oyun
     {
         if (!trafikKok) trafikKok = new GameObject("Trafik").transform;
         string us = Us; var u0 = Meydan.Bul[us];
-        var yerli = Rakip.Hepsi.Where(r => r.Merkez.Contains(us) || u0.Bolge == "TR" && (r.Ad == "Turkish Airlines" || r.Ad == "Pegasus" || r.Ad == "AJet" || r.Ad == "SunExpress")).ToList();
-        var havayolu = yerli.Count > 0 && UnityEngine.Random.value < .6f ? yerli[UnityEngine.Random.Range(0, yerli.Count)] : Rakip.Hepsi[UnityEngine.Random.Range(0, Rakip.Hepsi.Length)];
+        var havuz = Rakip.Hepsi.Concat(Markalar.Ekler).ToArray();
+        var yerli = havuz.Where(r => r.Merkez.Contains(us) || u0.Bolge == "TR" && (r.Ad == "Turkish Airlines" || r.Ad == "Pegasus" || r.Ad == "AJet" || r.Ad == "SunExpress")).ToList();
+        var havayolu = yerli.Count > 0 && UnityEngine.Random.value < .6f ? yerli[UnityEngine.Random.Range(0, yerli.Count)] : havuz[UnityEngine.Random.Range(0, havuz.Length)];
         // varış: havayolunun merkezi; merkez burasıysa büyük bir şehir
         string diger = havayolu.Merkez.FirstOrDefault(k => k != us && Meydan.Bul.ContainsKey(k));
         if (diger == null || havayolu.Merkez.Contains(us))
@@ -111,10 +112,10 @@ public partial class Oyun
             diger = buyuk[UnityEngine.Random.Range(0, buyuk.Count)].Kod;
         }
         var tip = Tip.Bul[TipSec(havayolu.Ad, Meydan.Mesafe(us, diger))];
-        var boya = Boyam(havayolu.Ad);
+        var boya = Markalar.Boya(havayolu.Ad) ?? Boyam(havayolu.Ad);
         var u = Ucak.Olustur(trafikKok, tip, kapi, boya, "YB" + kapi);
         u.id = -1 - kapi; u.yabanci = havayolu.Ad;
-        HavayoluKodu.TryGetValue(havayolu.Ad, out var kod);
+        if (!HavayoluKodu.TryGetValue(havayolu.Ad, out var kod)) kod = Markalar.Kod(havayolu.Ad);
         u.ucusNo = (kod ?? "XX") + " " + UnityEngine.Random.Range(100, 999);
         u.sehir = Meydan.Bul[diger].Ad;
         if (kapida) u.KapidaBaslat(UnityEngine.Random.Range(4f, 40f)); else u.UzaktaBaslat(UnityEngine.Random.Range(3f, 30f));
