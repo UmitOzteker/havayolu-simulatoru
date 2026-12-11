@@ -190,6 +190,7 @@ def bicim(kod, aile):
     neo = kod in ("A338", "A339")
     t = {
         "ATR": dict(burun="pervane", burunB=1.35, ustKanat=True, tKuyruk=True, ok=3, kokKord=.1, ucKord=.6, dihedral=1, uc="duz", fin=4.6, sirtYuzgeci=True),
+        "ATR 72": dict(burun="pervane", burunB=1.35, ustKanat=True, tKuyruk=True, ok=3, kokKord=.1, ucKord=.6, dihedral=1, uc="duz", fin=4.6, sirtYuzgeci=True),
         "Dash 8": dict(burun="sivri", burunB=1.8, kuyrukB=3, ustKanat=True, tKuyruk=True, ok=4, kokKord=.095, ucKord=.5, dihedral=2, uc="duz", fin=5, sirtYuzgeci=True),
         "CRJ": dict(burun="sivri", burunB=2.3, kuyrukB=3.2, tKuyruk=True, arkaMotor=True, ok=29, dihedral=3, fin=4.4),
         "E-Jet": dict(burun="sivri", burunB=1.8, ok=27, uc="blended" if kod == "E175" else "rake", fin=5.8),
@@ -352,7 +353,7 @@ def fan_motor(m, c, mr, boy, b):
     """İçi açık hava alığı, kanatlı fan, göbek konisi, egzoz."""
     yassi = .82 if b["yassiMotor"] else 1.0
     z = (0, 0, 1)
-    donel(m, "Kuyruk", c, z, [(-boy * .22, mr * .8), (-boy * .22, mr * .87), (-boy * .08, mr * .96), (boy * .1, mr), (boy * .3, mr * .995), (boy * .43, mr * .965)], 40, yassi, False)
+    donel(m, "Kanat", c, z, [(-boy * .22, mr * .8), (-boy * .22, mr * .87), (-boy * .08, mr * .96), (boy * .1, mr), (boy * .3, mr * .995), (boy * .43, mr * .965)], 40, yassi, False)
     # yuvarlak dudak ve içeri giren kanal
     donel(m, "Metal", c, z, [(boy * .43, mr * .965), (boy * .485, mr * .945), (boy * .505, mr * .9), (boy * .49, mr * .855), (boy * .44, mr * .83)], 40, yassi, False)
     donel(m, "Koyu", c, z, [(boy * .44, mr * .83), (boy * .27, mr * .81), (boy * .25, mr * .3)], 40, yassi, False)

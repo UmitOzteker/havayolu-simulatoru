@@ -291,6 +291,37 @@ public partial class Oyun : MonoBehaviour
         Destroy(kok.gameObject); Destroy(kam.gameObject);
     }
 
+    // -model KOD,KOD: her uçağı yan, önden ve arkadan yakın çeker (model incelemesi için)
+    void YakinCek(string klasor, string kod, Durumu marka)
+    {
+        var t = Tip.Bul[kod];
+        var kam = new GameObject("yakinKam").AddComponent<Camera>();
+        var rt = new RenderTexture(2400, 800, 24) { antiAliasing = 4 };
+        kam.targetTexture = rt; kam.clearFlags = CameraClearFlags.SolidColor; kam.backgroundColor = Yapi.Hex("#8fb0cc");
+        kam.orthographic = true; kam.orthographicSize = t.Boy * .62f; kam.farClipPlane = 1500;
+        var bakis = new Vector3(0, .42f, 1).normalized;
+        var merkez = new Vector3(0, 5000, 0);
+        kam.transform.rotation = Quaternion.LookRotation(-bakis);
+        kam.transform.position = merkez + bakis * 600;
+        var kok = new GameObject("yakin").transform;
+        float[] yaw = { 90, 35, -145 };
+        for (int i = 0; i < 3; i++)
+        {
+            var u = Ucak.Olustur(kok, t, 0, marka, "Y" + i);
+            Ucak.hepsi.Remove(u); u.enabled = false;
+            u.transform.localScale = Vector3.one;
+            u.transform.position = merkez + new Vector3((i - 1) * t.Boy * 1.18f, -t.Boy * .08f, 0);
+            u.transform.rotation = Quaternion.Euler(0, yaw[i], 0);
+        }
+        kam.Render();
+        var eski = RenderTexture.active; RenderTexture.active = rt;
+        var doku = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+        doku.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); doku.Apply();
+        RenderTexture.active = eski;
+        File.WriteAllBytes(Path.Combine(klasor, "model_" + kod + ".png"), doku.EncodeToPNG());
+        kok.gameObject.SetActive(false); Destroy(kok.gameObject); Destroy(kam.gameObject);
+    }
+
     // ---------- otomatik test: -cekim <klasör> ----------
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetActiveWindow();
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr sonra, int x, int y, int w, int hh, uint bayrak);
@@ -312,6 +343,14 @@ public partial class Oyun : MonoBehaviour
             yield return new WaitForSecondsRealtime(.3f);
             ScreenCapture.CaptureScreenshot(Path.Combine(d, ad + ".png"));
             yield return new WaitForSecondsRealtime(.25f);
+        }
+        if (args.Contains("-model"))
+        {
+            Sirket.YeniOyun("Ayasofya Hava Yolları", "AY", "#e9edf1", "#c0392b", "IST", "star", "");
+            Sirket.S.govde = "#eef1f4"; Sirket.S.kuyruk = "#13294b"; Sirket.S.serit = "#c9a227";
+            baslangic = false; yield return new WaitForSecondsRealtime(1);
+            foreach (var kod in args[Array.IndexOf(args, "-model") + 1].Split(',')) { YakinCek(d, kod, Sirket.S); yield return null; }
+            Application.Quit(); yield break;
         }
         yield return new WaitForSecondsRealtime(1.5f);
         yield return Al("01_baslangic");
