@@ -6,13 +6,15 @@ public static class Havalimani
 {
     public static int GateSeviye = 1;
     public static int KapiSayisi => 7 + 2 * (Mathf.Clamp(GateSeviye, 1, 3) - 1);     // terminal kanadı başına iki kapı
-    public const float KapiAralik = 52f, PistZ = -150f, TaksiZ = -8f, ParkZ = 34f, TerminalZ = 64f;
+    public const float KapiAralik = 52f, TaksiZ = -8f, ParkZ = 34f, TerminalZ = 64f;
     public static int PistSayisi = 1;
-    public static int UyduKapi;                    // uydu terminaldeki kapı sayısı (0, 4, 8)
-    public static int ToplamKapi => KapiSayisi + UyduKapi;
-    public const float UyduParkZ = -48f, UyduIskeleZ = -82f;
+    public static int UyduKapi, Uydu2Kapi;         // uydu terminaldeki (0, 4, 8) ve ikinci iskeledeki kapı sayısı
+    public static int ToplamKapi => KapiSayisi + UyduKapi + Uydu2Kapi;
+    public const float UyduParkZ = -48f, UyduIskeleZ = -82f, Uydu2Dz = -172f;
+    public static float PistZ => Uydu2Kapi > 0 ? -150f + Uydu2Dz : UyduKapi > 0 ? -150f : -70f;     // iskeleler büyüdükçe pistler uzağa kayar
     public static bool Uydude(int kapi) => kapi >= KapiSayisi;
-    public static string KapiAdi(int i) => i < KapiSayisi ? "A" + (i + 1) : "B" + (i - KapiSayisi + 1);
+    public static bool Uydu2de(int kapi) => kapi >= KapiSayisi + UyduKapi;
+    public static string KapiAdi(int i) => i < KapiSayisi ? "A" + (i + 1) : i < KapiSayisi + UyduKapi ? "B" + (i - KapiSayisi + 1) : "C" + (i - KapiSayisi - UyduKapi + 1);
     public static List<string> SponsorAdlari = new List<string>();
     public static int Asama;                       // terminalin gelişme aşaması (0-3)
     static int Kacinci(string kod) => System.Array.FindIndex(Tesis.Hepsi, t => t.Kod == kod);
@@ -24,7 +26,7 @@ public static class Havalimani
         return puan >= 7 ? 3 : puan >= 4 ? 2 : puan >= 2 ? 1 : 0;
     }
     public static float PistKonum(int i) => PistZ - 75f * i;
-    public static float KapiX(int i) => i < KapiSayisi ? (i - (KapiSayisi - 1) / 2f) * KapiAralik : (i - KapiSayisi - (UyduKapi - 1) / 2f) * KapiAralik;
+    public static float KapiX(int i) => i < KapiSayisi ? (i - (KapiSayisi - 1) / 2f) * KapiAralik : i < KapiSayisi + UyduKapi ? (i - KapiSayisi - (UyduKapi - 1) / 2f) * KapiAralik : (i - KapiSayisi - UyduKapi - (Uydu2Kapi - 1) / 2f) * KapiAralik;
 
     public static readonly List<Light> GeceIsiklari = new List<Light>();
     public static Material CamMat, SehirMat, PistLambaMat;
@@ -43,11 +45,17 @@ public static class Havalimani
         Asama = AsamaBul(seviye);
         GateSeviye = seviye[Kacinci("gates")];
         UyduKapi = 4 * Mathf.Clamp(seviye[Kacinci("uydu")], 0, 2);
+        Uydu2Kapi = UyduKapi > 0 ? 4 * Mathf.Clamp(seviye[Kacinci("uydu2")], 0, 2) : 0;
         float enAlt = PistKonum(PistSayisi - 1);
         Yapi.Kutu(kok, new Vector3(0, .06f, TaksiZ), new Vector3(Mathf.Max(800, KapiSayisi * KapiAralik + 200), .1f, 11), asfalt);  // taksi yolu
         foreach (float x in new[] { -250f, 270f })
             Yapi.Kutu(kok, new Vector3(x, .07f, (enAlt + TaksiZ) / 2), new Vector3(11, .1f, TaksiZ - enAlt), asfalt);
         Yapi.Kutu(kok, new Vector3(0, .13f, TaksiZ), new Vector3(Mathf.Max(790, KapiSayisi * KapiAralik + 190), .04f, .45f), sari);
+        if (Uydu2Kapi > 0)
+        {
+            Yapi.Kutu(kok, new Vector3(0, .06f, TaksiZ + Uydu2Dz), new Vector3(800, .1f, 11), asfalt);                       // ikinci taksi yolu
+            Yapi.Kutu(kok, new Vector3(0, .13f, TaksiZ + Uydu2Dz), new Vector3(790, .04f, .45f), sari);
+        }
 
         PistLambaMat = Yapi.Isik("#ffd9a0");
         for (int n = 0; n < PistSayisi; n++)
@@ -66,11 +74,12 @@ public static class Havalimani
         }
         var mavi = Yapi.Isik("#3f8cff");
         for (float x = -(int)(KapiSayisi * 26 / 20) * 20 - 160; x <= (int)(KapiSayisi * 26 / 20) * 20 + 160; x += 20)
-            foreach (float z in new[] { -6.5f, 6.5f }) Yapi.Kure(kok, new Vector3(x, .35f, TaksiZ + z), .5f, mavi);
+            foreach (float z in new[] { -6.5f, 6.5f }) { Yapi.Kure(kok, new Vector3(x, .35f, TaksiZ + z), .5f, mavi); if (Uydu2Kapi > 0) Yapi.Kure(kok, new Vector3(x, .35f, TaksiZ + Uydu2Dz + z), .5f, mavi); }
 
         Terminal(kok, ad);
         for (int i = 0; i < KapiSayisi; i++) Kapi(kok, i, sari);
-        if (UyduKapi > 0) Uydu(kok, sari);
+        if (UyduKapi > 0) Uydu(kok, sari, 0, UyduKapi, KapiSayisi, "B", "UYDU TERMİNAL", "TÜNEL ▸ ANA TERMİNAL");
+        if (Uydu2Kapi > 0) Uydu(kok, sari, Uydu2Dz, Uydu2Kapi, KapiSayisi + UyduKapi, "C", "UYDU TERMİNAL 2", "TÜNEL ▸ UYDU 1");
         Tabelalar(kok);
         Kule(kok, new Vector3(215, 0, 190));
         Hangar(kok, new Vector3(318, 0, 105));
@@ -91,6 +100,7 @@ public static class Havalimani
             case "hangar": return new Vector3(seviye <= 1 ? 350 : 425, 0, 40);
             case "lounge": return new Vector3(-125, Asama == 0 ? 10.8f : 19, TerminalZ + 17);
             case "uydu": return new Vector3(0, 0, -94);
+            case "uydu2": return new Vector3(0, 0, -94 + Uydu2Dz);
             case "heli": return new Vector3(-345 + (seviye - 1) * 40, 0, 88);
             case "cargo": return new Vector3(-355, 0, 45);
             case "academy": return new Vector3(-160, 0, 162);
@@ -108,6 +118,7 @@ public static class Havalimani
         {
             case "gates": return new Vector2(50, 30);
             case "uydu": return new Vector2(220, 24);
+            case "uydu2": return new Vector2(220, 24);
             case "hangar": return new Vector2(62, 42);
             case "lounge": return new Vector2(56, 18);
             case "cargo": return new Vector2(80, 34);
@@ -130,7 +141,7 @@ public static class Havalimani
             // başlangıçtaki ilk terminal seviyesi ana binanın kendisi
             if (kod == "gates") lv -= 1;
             if (kod == "pist") { if (s != null) PistSantiyesi(kok, s); continue; }
-            for (int n = 1; n <= lv && kod != "gates" && kod != "uydu"; n++) Bina(kok, kod, ad, TesisYeri(kod, n));     // kapı kanatları terminal modelinin parçası
+            for (int n = 1; n <= lv && kod != "gates" && kod != "uydu" && kod != "uydu2"; n++) Bina(kok, kod, ad, TesisYeri(kod, n));     // kapı kanatları terminal modelinin parçası
             if (s != null) Santiye(kok, kod, ad, TesisYeri(kod, kod == "gates" ? s.seviye - 1 : s.seviye), s);
         }
     }
@@ -384,33 +395,33 @@ public static class Havalimani
     }
 
     // Uydu terminal: ana terminalin karşısında, taksi yolunun öbür yanında uzanan iskele ve onun kapıları.
-    static void Uydu(Transform kok, Material sari)
+    static void Uydu(Transform kok, Material sari, float dz, int adet, int ilk, string harf, string baslik, string tunel)
     {
-        float w = (UyduKapi - 1) * KapiAralik + 96, z0 = UyduIskeleZ, orta = z0 - 12;
+        float w = (adet - 1) * KapiAralik + 96, z0 = UyduIskeleZ + dz, orta = z0 - 12, parkZ = UyduParkZ + dz;
         var beton = Yapi.Mat("#8d9297", .1f); var duvar = Yapi.Mat("#c7ced4", .3f); var cati = Yapi.Mat("#eef1f3", .5f, .1f); var celik = Yapi.Mat("#9aa5ae", .5f, .3f);
-        Yapi.Kutu(kok, new Vector3(0, .02f, -62), new Vector3(w + 70, .1f, 100), beton);                    // apron
+        Yapi.Kutu(kok, new Vector3(0, .02f, -62 + dz), new Vector3(w + 70, .1f, 100), beton);                    // apron
         Yapi.Kutu(kok, new Vector3(0, 6, orta), new Vector3(w, 12, 24), duvar);
         Yapi.Kutu(kok, new Vector3(0, 7, z0 + .15f), new Vector3(w - 3, 8, .4f), CamMat);                   // hava tarafı cam cephe
         for (float x = -w / 2 + 2; x <= w / 2 - 1; x += 4) Yapi.Kutu(kok, new Vector3(x, 7, z0 + .35f), new Vector3(.3f, 8.2f, .4f), celik);
         Yapi.Kutu(kok, new Vector3(0, 12.9f, orta), new Vector3(w + 6, 1.1f, 31), cati);
         for (float x = -w / 2 + 18; x < w / 2 - 10; x += 36) Yapi.Kutu(kok, new Vector3(x, 14.1f, orta + 4), new Vector3(8, 1.4f, 5), duvar);
         foreach (float s in new[] { -1f, 1f }) Yapi.Kutu(kok, new Vector3(s * (w / 2 + 1), 6, orta), new Vector3(2, 12, 24), duvar);
-        Yapi.Yazi(kok, new Vector3(0, 8.2f, z0 + .7f), Quaternion.Euler(0, 180, 0), "UYDU TERMİNAL", 3, Color.white);
-        Yapi.Yazi(kok, new Vector3(0, 10.5f, z0 - 24.7f), Quaternion.identity, "UYDU TERMİNAL", 3, Color.white);
+        Yapi.Yazi(kok, new Vector3(0, 8.2f, z0 + .7f), Quaternion.Euler(0, 180, 0), baslik, 3, Color.white);
+        Yapi.Yazi(kok, new Vector3(0, 10.5f, z0 - 24.7f), Quaternion.identity, baslik, 3, Color.white);
         // yolcuları ana terminale bağlayan yer altı tüneli girişi
         Yapi.Kutu(kok, new Vector3(0, 2.2f, z0 - 25.5f), new Vector3(16, 4.4f, 6), celik);
-        Yapi.Yazi(kok, new Vector3(0, 5.2f, z0 - 28.6f), Quaternion.identity, "TÜNEL ▸ ANA TERMİNAL", 1.6f, Yapi.Hex("#ffd24a"));
-        for (int j = 0; j < UyduKapi; j++)
+        Yapi.Yazi(kok, new Vector3(0, 5.2f, z0 - 28.6f), Quaternion.identity, tunel, 1.6f, Yapi.Hex("#ffd24a"));
+        for (int j = 0; j < adet; j++)
         {
-            float x = KapiX(KapiSayisi + j);
-            Yapi.Kutu(kok, new Vector3(x, .13f, -42), new Vector3(.4f, .04f, 58), sari);
-            Yapi.Kutu(kok, new Vector3(x, .14f, UyduParkZ - 14), new Vector3(7, .04f, .5f), sari);
-            Vector3 a = new Vector3(x + 13, 3.2f, z0), b = new Vector3(x + 3.6f, 3.2f, UyduParkZ - 10);
+            float x = KapiX(ilk + j);
+            Yapi.Kutu(kok, new Vector3(x, .13f, -42 + dz), new Vector3(.4f, .04f, 58), sari);
+            Yapi.Kutu(kok, new Vector3(x, .14f, parkZ - 14), new Vector3(7, .04f, .5f), sari);
+            Vector3 a = new Vector3(x + 13, 3.2f, z0), b = new Vector3(x + 3.6f, 3.2f, parkZ - 10);
             var k = Model(kok, "koruk", (a + b) / 2);
             k.rotation = Quaternion.LookRotation(b - a);
-            Yapi.Yazi(kok, new Vector3(a.x, 11, z0 + .75f), Quaternion.Euler(0, 180, 0), "B" + (j + 1), 2.2f, Yapi.Hex("#ffd24a"));
-            HazirArac(kok, "bagaj", new Vector3(x - 21, 0, UyduParkZ - 17), 180);
-            if (j % 3 == 1) HazirArac(kok, "tanker", new Vector3(x + 1, 0, UyduParkZ - 11), 180);
+            Yapi.Yazi(kok, new Vector3(a.x, 11, z0 + .75f), Quaternion.Euler(0, 180, 0), harf + (j + 1), 2.2f, Yapi.Hex("#ffd24a"));
+            HazirArac(kok, "bagaj", new Vector3(x - 21, 0, parkZ - 17), 180);
+            if (j % 3 == 1) HazirArac(kok, "tanker", new Vector3(x + 1, 0, parkZ - 11), 180);
         }
     }
 
@@ -435,8 +446,8 @@ public static class Havalimani
         float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
         for (int i = 0; i < 380; i++)
         {
-            Vector3 p = new Vector3(R(-700, 700), 0, R(-520, 480));
-            if (Mathf.Abs(p.x) < 470 && p.z > -400 && p.z < 210) continue;
+            Vector3 p = new Vector3(R(-700, 700), 0, R(-760, 480));
+            if (Mathf.Abs(p.x) < 470 && p.z > PistZ - 130 && p.z < 210) continue;
             var g = Model(kok, "agac" + rnd.Next(3), p);
             g.localScale = Vector3.one * R(1, 2f);
             g.localRotation = Quaternion.Euler(0, R(0, 360), 0);

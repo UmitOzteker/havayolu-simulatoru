@@ -344,6 +344,25 @@ public partial class Oyun : MonoBehaviour
             ScreenCapture.CaptureScreenshot(Path.Combine(d, ad + ".png"));
             yield return new WaitForSecondsRealtime(.25f);
         }
+        if (args.Contains("-maks"))
+        {
+            // bütün tesisleri sonuna kadar yükseltilmiş havalimanının fotoğrafları
+            Sirket.YeniOyun("Ayasofya Hava Yolları", "AY", "#13294b", "#c9a227", "IST", "star", "");
+            baslangic = false; var Sm = Sirket.S;
+            Sm.nakit += 2e9;
+            var svm = Sirket.Seviye("IST");
+            for (int i = 0; i < svm.Length; i++) svm[i] = Tesis.Hepsi[i].Azami;
+            Sirket.OzelAl(OzelTip.Bul["H145"]); Sirket.OzelAl(OzelTip.Bul["AW139"]); Sirket.OzelAl(OzelTip.Bul["G650"]);
+            kirli = true; panel = -1; Time.timeScale = 10; saat = 12.5f;
+            yield return new WaitForSecondsRealtime(25);
+            Time.timeScale = 1; Ucak.kuleElle = false;
+            odak = new Vector3(0, 6, 20); yaw = 20; pitch = 32; uzaklik = 760; yield return Al("maks_1_genel");
+            odak = new Vector3(0, 8, 70); yaw = 200; pitch = 26; uzaklik = 520; yield return Al("maks_2_kara_tarafi");
+            odak = new Vector3(0, 5, -130); yaw = 160; pitch = 24; uzaklik = 600; yield return Al("maks_3_uydu");
+            odak = new Vector3(60, 8, 60); yaw = 35; pitch = 16; uzaklik = 210; yield return Al("maks_4_terminal");
+            saat = 21.5f; odak = new Vector3(0, 6, 20); yaw = 20; pitch = 30; uzaklik = 700; yield return new WaitForSecondsRealtime(1); yield return Al("maks_5_gece");
+            Application.Quit(); yield break;
+        }
         if (args.Contains("-model"))
         {
             Sirket.YeniOyun("Ayasofya Hava Yolları", "AY", "#e9edf1", "#c0392b", "IST", "star", "");
@@ -469,11 +488,12 @@ public partial class Oyun : MonoBehaviour
             }
             {
                 int uy = Array.FindIndex(Tesis.Hepsi, t => t.Kod == "uydu");
-                Array.Clear(sv, 0, sv.Length); sv[0] = 2; sv[heli] = 2; sv[2] = sv[3] = sv[4] = sv[5] = sv[6] = sv[8] = 1; sv[uy] = 2;
+                Array.Clear(sv, 0, sv.Length); sv[0] = 2; sv[heli] = 2; sv[2] = sv[3] = sv[4] = sv[5] = sv[6] = sv[8] = 1; sv[uy] = 2; sv[Array.FindIndex(Tesis.Hepsi, t => t.Kod == "uydu2")] = 2;
                 kirli = true; Time.timeScale = 10; yield return new WaitForSecondsRealtime(18);
-                odak = new Vector3(0, 6, -40); yaw = 15; pitch = 28; uzaklik = 560; saat = 13; yield return Al("46_uydu");
+                odak = new Vector3(0, 6, -110); yaw = 15; pitch = 30; uzaklik = 760; saat = 13; yield return Al("46_uydu");
                 odak = new Vector3(60, 4, -60); yaw = 160; pitch = 22; uzaklik = 240; yield return Al("47_uydu_yakin");
-                Debug.Log($"TEST uydu kapi={Havalimani.UyduKapi} uydudaki={Ucak.hepsi.Count(u => !u.ozel && u.kapi >= Havalimani.KapiSayisi)} durumlar={string.Join(",", Ucak.hepsi.Where(u => !u.ozel && u.kapi >= Havalimani.KapiSayisi).Select(u => u.durum))}");
+                odak = new Vector3(40, 4, -230); yaw = 160; pitch = 24; uzaklik = 260; yield return Al("48_uydu2");
+                Debug.Log($"TEST uydu kapi={Havalimani.UyduKapi} uydudaki={Ucak.hepsi.Count(u => !u.ozel && u.kapi >= Havalimani.KapiSayisi)} uydu2dekiler={Ucak.hepsi.Count(u => !u.ozel && Havalimani.Uydu2de(u.kapi))} durumlar={string.Join(",", Ucak.hepsi.Where(u => !u.ozel && u.kapi >= Havalimani.KapiSayisi).Select(u => u.durum))}");
             }
             Array.Copy(eski, sv, eski.Length); kirli = true; Time.timeScale = 1; Gorunum(0);
         }

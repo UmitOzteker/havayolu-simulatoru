@@ -131,13 +131,14 @@ public static partial class Sirket
     static int Sira(string kod) => Array.FindIndex(Tesis.Hepsi, t => t.Kod == kod);
     public static int Herhangi(string kod) { int i = Sira(kod); return S.usler.Max(b => Seviye(b)[i]); }
     static int Rotada(string a, string b, string kod) { int i = Sira(kod); return Math.Max(S.usler.Contains(a) ? Seviye(a)[i] : 0, S.usler.Contains(b) ? Seviye(b)[i] : 0); }
-    public static int Kapi(string us) => 4 * (Seviye(us)[0] + 1) + 4 * Seviye(us)[Sira("uydu")];
+    public static int Kapi(string us) => 4 * (Seviye(us)[0] + 1) + 4 * Seviye(us)[Sira("uydu")] + 4 * Seviye(us)[Sira("uydu2")];
     public static int Bagli(string us) => S.filo.Count(p => { var r = HatBul(p.rota); return r != null && (r.a == us || r.b == us); });
     public static bool KapiYetersiz(string us) => S.usler.Contains(us) && Bagli(us) > Kapi(us);
     public static bool Insa(string us, int i)
     {
         var t = Tesis.Hepsi[i]; int lv = Seviye(us)[i];
         if (lv >= t.Azami || S.insaatlar.Any(x => x.us == us && x.tesis == i)) return false;
+        if (t.Kod == "uydu2" && Seviye(us)[Sira("uydu")] < 1) { Bildir("İkinci iskele için önce uydu terminal gerekli."); return false; }
         if (S.nakit < t.Fiyat[lv]) { Bildir("İnşaat için nakit yetersiz."); return false; }
         Harca(8, t.Fiyat[lv]);
         S.insaatlar.Add(new Insaat { us = us, tesis = i, seviye = lv + 1, bas = S.gun, bit = S.gun + t.Gun[lv] });

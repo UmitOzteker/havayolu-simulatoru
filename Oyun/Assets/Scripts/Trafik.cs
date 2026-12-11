@@ -6,7 +6,7 @@ using UnityEngine;
 // Havalimanını kullanan diğer havayolları ve köşedeki kalkış-iniş tablosu.
 public partial class Oyun
 {
-    int TrafikSayisi => 2 + Havalimani.PistSayisi + Havalimani.Asama + Havalimani.UyduKapi / 2;
+    int TrafikSayisi => 2 + Havalimani.PistSayisi + Havalimani.Asama + (Havalimani.UyduKapi + Havalimani.Uydu2Kapi) / 2;
     Transform trafikKok;
     float trafikSayac = 2;
     bool tabloKucuk;
