@@ -217,16 +217,21 @@ public static class Havalimani
         Yapi.Yazi(kok, p + new Vector3(0, yuk + 18, -boy.y / 2), Quaternion.identity, ad + "  İNŞAAT %" + Mathf.RoundToInt(u * 100), 2.4f, new Color(1f, .8f, .3f));
     }
 
-    // basit kutu araç
+    // Blender modeli araç; boyası verilen renkte
     static GameObject Arac(Transform kok, Vector3 p, string renk, float yon)
     {
         var a = Yapi.Obj("arac", kok, p);
         a.transform.localRotation = Quaternion.Euler(0, yon, 0);
-        Yapi.Kutu(a.transform, new Vector3(0, .9f, 0), new Vector3(2, 1, 4.4f), Yapi.Mat(renk, .6f, .2f));
-        Yapi.Kutu(a.transform, new Vector3(0, 1.8f, -.3f), new Vector3(1.8f, .8f, 2.2f), Yapi.Mat("#27455c", .85f, .4f));
-        foreach (float x in new[] { -1f, 1f })
-            foreach (float z in new[] { -1.4f, 1.4f }) Yapi.Silindir(a.transform, new Vector3(x, .4f, z), .8f, .35f, Yapi.Mat("#17191c", .1f), Vector3.right);
+        var boya = Yapi.Mat(renk, .6f, .2f);
+        ModelDosyasi.Ekle(a.transform, "araba", m => m == "Boya" ? boya : null);
         return a;
+    }
+
+    static void HazirArac(Transform kok, string model, Vector3 p, float yon)
+    {
+        var a = Yapi.Obj(model, kok, p);
+        a.transform.localRotation = Quaternion.Euler(0, yon, 0);
+        ModelDosyasi.Ekle(a.transform, model);
     }
 
     // terminalin cephe ayrıntıları, kara tarafı yolu, otopark ve yer hizmeti araçları
@@ -276,17 +281,8 @@ public static class Havalimani
         for (int i = 0; i < KapiSayisi; i++)
         {
             float x = KapiX(i) + 21;
-            Arac(kok, new Vector3(x, 0, 55), "#e8b923", 0);
-            for (int k = 1; k <= 3; k++)
-            {
-                Yapi.Kutu(kok, new Vector3(x, .9f, 55 - k * 3.6f), new Vector3(1.8f, .3f, 2.8f), koyu);
-                Yapi.Kutu(kok, new Vector3(x, 1.5f, 55 - k * 3.6f), new Vector3(1.5f, 1, 2.2f), Yapi.Mat(renk[(i + k) % renk.Length], .2f));
-            }
-            if (i % 3 == 1)
-            {
-                Arac(kok, new Vector3(x - 1, 0, 24), "#f4f6f8", 0);
-                Yapi.Silindir(kok, new Vector3(x - 1, 2.6f, 22.8f), 2.2f, 4.4f, celik, Vector3.forward);
-            }
+            HazirArac(kok, "bagaj", new Vector3(x, 0, 51), 0);
+            if (i % 3 == 1) HazirArac(kok, "tanker", new Vector3(x - 1, 0, 23), 0);
         }
     }
 

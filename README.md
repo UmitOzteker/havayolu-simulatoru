@@ -12,6 +12,14 @@ Unity ile yapılmış bir havayolu yönetim oyunu.
 - Kendi adın, logon ve uçak kaplaman
 - Motor, kalkış, iniş, anons, telsiz ve alarm sesleri
 
+## Modeller
+
+Uçaklar ve yer araçları Blender (5.2 LTS) betiğiyle üretilir; ölçüler `Veri.cs` içinden okunur:
+
+```
+blender -b -P blender/uret.py
+```
+
 ## Derleme
 
 Unity 6 (6000.0.40f1) ile `Oyun` klasörünü aç ya da komut satırından:

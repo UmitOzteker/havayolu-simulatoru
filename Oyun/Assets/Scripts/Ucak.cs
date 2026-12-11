@@ -297,19 +297,10 @@ public partial class Ucak : MonoBehaviour
         if (yakit) Destroy(yakit.gameObject);
         if (bagaj) Destroy(bagaj.gameObject);
         var kok = transform.parent;
-        var teker = Yapi.Mat("#15171a", .1f);
         yakit = Yapi.Obj("tanker", kok, Vector3.zero).transform;
-        Yapi.Silindir(yakit, new Vector3(0, 2, -1), 2.6f, 6, Yapi.Mat("#eef1f3", .5f, .3f), Vector3.forward);
-        Yapi.Kutu(yakit, new Vector3(0, 1.8f, 3), new Vector3(2.6f, 2.4f, 2), Yapi.Mat("#c0392b", .4f));
-        foreach (float z in new[] { -3f, 0f, 3f }) Yapi.Silindir(yakit, new Vector3(0, .6f, z), 1.2f, 3, teker, Vector3.right);
+        ModelDosyasi.Ekle(yakit, "tanker");
         bagaj = Yapi.Obj("bagaj", kok, Vector3.zero).transform;
-        Yapi.Kutu(bagaj, new Vector3(0, 1.1f, 4), new Vector3(2, 1.4f, 2.6f), Yapi.Mat("#e8b923", .4f));
-        for (int n = 0; n < 3; n++)
-        {
-            Yapi.Kutu(bagaj, new Vector3(0, .8f, 1 - n * 2.7f), new Vector3(2, .35f, 2.3f), Yapi.Mat("#5d6d7e"));
-            Yapi.Kutu(bagaj, new Vector3(0, 1.4f, 1 - n * 2.7f), new Vector3(1.7f, .9f, 1.9f), Yapi.Mat(n % 2 == 0 ? "#2471a3" : "#6e4b2a"));
-            Yapi.Silindir(bagaj, new Vector3(0, .35f, 1 - n * 2.7f), .6f, 2.2f, teker, Vector3.right);
-        }
+        ModelDosyasi.Ekle(bagaj, "bagaj");
         yakitK = bagajK = 0;
         AracHareket(true);
     }
