@@ -10,56 +10,85 @@ def duz_kutu(m, mat, merkez, boyut):
 
 
 def terminal():
+    """İstanbul Havalimanı'na benzer ana bina: kemerli cam bölmeler, ağaç gibi dallanan kolonlar, yelken gibi
+    kıvrılan beyaz çatı ve ızgara ışıklıklar. Kolonlar kapı eksenlerinde (52 m) durur."""
     m = Model()
     w, on = KAPI * ARALIK + 30, TERMINAL_Z + 4
     arka = on + 28
     duz_kutu(m, "Duvar", (0, 1.6, on + 14), (w, 3.2, 28))                       # zemin kat
     duz_kutu(m, "Duvar", (0, 9.7, on + 14), (w - 3, 13.4, 25))                    # iç hacim
-    # giydirme cam cepheler, dikmeler ve kat çizgileri (hava ve kara tarafı)
-    for z, yon in [(on + .7, -1), (arka - .7, 1)]:
-        duz_kutu(m, "CamIsik", (0, 9.9, z), (w - 2, 13.4, .4))
-        x = -w / 2 + 1
-        while x <= w / 2 - 1:
-            duz_kutu(m, "Celik", (x, 9.9, z + yon * .35), (.28, 13.6, .35))
-            x += 3.9
-        for y in (3.4, 6.6, 9.8, 13.0, 16.2):
-            duz_kutu(m, "Koyu", (0, y, z + yon * .3), (w - 2, .2, .3))
+    BOY = 26.0
+    bolme = 2 * KAPI
+
+    def yuk(x):                                                                    # çatı yüksekliği: her bölmede yelken gibi kabarır
+        return 16.6 + 2.6 * math.sin(math.pi * ((x % BOY) / BOY)) ** .7
+
+    # hava tarafı: kemerli cam bölmeler
+    for k in range(bolme):
+        cx = (k - (bolme - 1) / 2) * BOY
+        def kemer(z, rx, ry, y0=3.2):
+            return [(cx + rx * math.cos(math.pi * i / 14), y0 + ry * math.sin(math.pi * i / 14), z) for i in range(15)]
+        dokum(m, "CamIsik", [kemer(on + .55, 11.6, 12.8), kemer(on + 1.0, 11.6, 12.8)], True, 30)
+        for dx in (-8, -4, 0, 4, 8):
+            h = 12.8 * math.sqrt(max(0.0, 1 - (dx / 11.6) ** 2))
+            duz_kutu(m, "Celik", (cx + dx, 3.2 + h / 2, on + 1.15), (.22, h, .3))
+        for y in (7.0, 11.0):
+            gen = 2 * 11.6 * math.sqrt(1 - ((y - 3.2) / 12.8) ** 2)
+            duz_kutu(m, "Celik", (cx, y, on + 1.15), (gen, .2, .3))
+    for k in range(bolme + 1):                                                    # kemerler arası beyaz ayaklar
+        x = (k - bolme / 2) * BOY
+        kutu(m, "Beyaz", (x, 9.3, on + .6), (1.9, 18.6, 1.5), .25)
     for s in (-1, 1):
         kutu(m, "Duvar", (s * (w / 2 - .5), 8, on + 14), (1.5, 16, 29), .4)
-    # dalgalı çatı: x boyunca eğri, öne ve arkaya saçaklı
+    # kara tarafı: düz giydirme cephe
+    z = arka - .7
+    duz_kutu(m, "CamIsik", (0, 9.9, z), (w - 2, 13.4, .4))
+    x = -w / 2 + 1
+    while x <= w / 2 - 1:
+        duz_kutu(m, "Celik", (x, 9.9, z + .35), (.28, 13.6, .35))
+        x += 3.9
+    for y in (3.4, 6.6, 9.8, 13.0, 16.2):
+        duz_kutu(m, "Koyu", (0, y, z + .3), (w - 2, .2, .3))
+    # çatı: bölme başına bir yelken, hava tarafına uzun saçak
     halkalar = []
-    adim = 130
+    adim = bolme * 10
     for i in range(adim + 1):
         x = -w / 2 - 3 + (w + 6) * i / adim
-        y = 17.2 + math.sin(x / ARALIK * math.tau) * 1.1
-        kesit = [(on - 6, y - .1), (on - 4, y + .5), (on + 6, y + 1.5), (on + 14, y + 1.9), (on + 24, y + 1.4), (arka + 4, y + .2),
-                 (arka + 3, y - .5), (on + 14, y + .6), (on - 5, y - .7)]
+        y = yuk(x)
+        kesit = [(on - 13, y - .2), (on - 10, y + .45), (on + 6, y + 1.3), (on + 14, y + 1.6), (on + 24, y + 1.2), (arka + 4, y + .1),
+                 (arka + 3, y - .5), (on + 14, y + .5), (on - 10, y - .6)]
         halkalar.append([(x, yy, zz) for zz, yy in kesit])
     dokum(m, "Cati", halkalar, True, 40)
-    # saçağı taşıyan eğik kolonlar
-    x = -w / 2 + 13
-    while x < w / 2 - 10:
-        y = 17.2 + math.sin(x / ARALIK * math.tau) * 1.1 - .6
-        silindir(m, "Celik", (x, y / 2, on - 4.2), (0, 1, 0), .38, y, 10)
-        for s in (-1, 1):
-            fark = (s * 4.5, 4.5, 0)
-            silindir(m, "Celik", (x + s * 2.25, y - 2.4, on - 4.2), fark, .2, 6.4, 8)
-        x += 26
-    # çatıda ışıklıklar ve klima üniteleri
+    # ağaç kolonlar: gövde yukarıda dört dala ayrılıp çatıyı tutar
+    for k in range(-KAPI, KAPI + 1):
+        x = k * BOY
+        if abs(x) > w / 2 - 12:
+            continue
+        zc = on - 5.0
+        ust = yuk(x) - .9
+        silindir(m, "Beyaz", (x, 6.2, zc), (0, 1, 0), .5, 12.4, 12)
+        for dx, dz in ((5.4, 0), (-5.4, 0), (0, 5.4), (0, -5.4)):
+            fark = (dx, ust - 12.0, dz)
+            boy = math.sqrt(sum(q * q for q in fark))
+            silindir(m, "Beyaz", (x + dx / 2, 12.0 + (ust - 12.0) / 2, zc + dz / 2), fark, .22, boy, 8)
+    # çatıda ızgara ışıklıklar
+    for k in range(bolme):
+        cx = (k - (bolme - 1) / 2) * BOY
+        for dx in (-7.5, 0, 7.5):
+            for zz in (on + 8, on + 16):
+                kutu(m, "CamIsik", (cx + dx, yuk(cx + dx) + 1.55, zz), (5.6, .35, 5.6), .08)
     x = -w / 2 + 22
     while x < w / 2 - 14:
-        y = 17.2 + math.sin(x / ARALIK * math.tau) * 1.1
-        kutu(m, "CamIsik", (x, y + 1.75, on + 13), (9, .7, 4.5), .3)
-        kutu(m, "Gri", (x + 12, y + 1.9, on + 21), (4, 1.5, 3), .2)
-        silindir(m, "Koyu", (x + 12, y + 2.8, on + 21), (0, 1, 0), 1, .3, 14)
-        x += 26
+        kutu(m, "Gri", (x + 12, yuk(x + 12) + 1.9, on + 22), (4, 1.4, 2.6), .2)
+        silindir(m, "Koyu", (x + 12, yuk(x + 12) + 2.8, on + 22), (0, 1, 0), 1, .3, 14)
+        x += 52
     # kapı numarası panoları ve isim levhası
     for i in range(KAPI):
         gx = (i - (KAPI - 1) / 2) * ARALIK - 13
-        kutu(m, "Levha", (gx, 11.8, on - .2), (6, 3, .5), .15)
-    kutu(m, "Levha", (0, 22.2, on + 4), (96, 4.8, .8), .25)
+        kutu(m, "Levha", (gx, 15.6, on - .6), (6, 2.6, .5), .15)
+    kutu(m, "Levha", (0, 23.0, on + 4), (96, 4.8, .8), .25)
     for x in (-44, -15, 15, 44):
-        duz_kutu(m, "Celik", (x, 19.4, on + 4.3), (.4, 2.6, .4))
+        duz_kutu(m, "Celik", (x, 20.2, on + 4.3), (.4, 2.6, .4))
     # kara tarafı giriş saçağı
     kutu(m, "Cati", (0, 6.2, arka + 4.2), (w * .72, .6, 9), .25)
     x = -w * .35
