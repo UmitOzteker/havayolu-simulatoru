@@ -6,7 +6,8 @@ Unity ile yapılmış bir havayolu yönetim oyunu.
 - 40 uçak tipi, kabin düzeni, bakım ve geliştirmeler
 - 3D canlı havalimanı, büyüyen üsler ve inşaatlar
 - Pilot ve kabin ekibi, tip eğitimi ve kaptanlığa terfi
-- Telsiz konuşmalı acil durumlar
+- Sesli telsiz konuşmaları ve kapı anonsları (Windows Türkçe sesiyle)
+- Nadir de olsa uçak kazası: riskli kararların bedeli ağır
 - Diğer havayollarının trafiği ve kalkış-iniş tablosu
 - Kendi adın, logon ve uçak kaplaman
 - Motor, kalkış, iniş, anons, telsiz ve alarm sesleri
