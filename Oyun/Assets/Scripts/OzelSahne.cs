@@ -12,8 +12,8 @@ public partial class Oyun
     readonly List<JetIz> jetler = new List<JetIz>();
 
     // helikopter pistleri ve jet apronu pist ile taksi yolu arasında
-    static Vector3 HeliPad(int i) => new Vector3(44 + i * 29, 0, -31);
-    static Vector3 JetPark(int i) => new Vector3(-196 + i * 44, 0, -31);
+    static Vector3 HeliPad(int i) => new Vector3(315 + i % 4 * 29, 0, -31 - i / 4 * 29);
+    static Vector3 JetPark(int i) => new Vector3(-290 - i % 3 * 44, 0, -31 - i / 3 * 50);
 
     void OzelSahneKur(Durumu marka)
     {

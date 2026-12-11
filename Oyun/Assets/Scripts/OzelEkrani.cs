@@ -111,7 +111,7 @@ public partial class Oyun
     {
         var S = Sirket.S;
         Soluk($"Helikopter {S.ozelFilo.Count(a => a.T.Heli)}/{Sirket.HeliYeri_} · iş jeti {S.ozelFilo.Count(a => !a.T.Heli)}/{Sirket.JetYeri}. VIP filo ana üste ({Meydan.Bul[S.usler[0]].Ad}) durur.");
-        if (Dugme("VIP apronunu göster")) Yap(() => { panel = -1; usNo = 0; kirli = true; takip = null; odak = new Vector3(0, 4, -20); yaw = 8; pitch = 30; uzaklik = 330; });
+        if (Dugme("VIP apronunu göster")) Yap(() => { panel = -1; usNo = 0; kirli = true; takip = null; odak = new Vector3(330, 4, -45); yaw = 8; pitch = 30; uzaklik = 330; });
         foreach (var a in S.ozelFilo.ToList())
         {
             var o = a;

@@ -98,7 +98,7 @@ public partial class Oyun : MonoBehaviour
 
         // kapıda gösterilecek uçaklar: bu üsse bağlı hatlardakiler, sonra boştakiler
         bool Burada(Plane p) { var r = Sirket.HatBul(p.rota); return r != null ? (r.a == us || r.b == us) : usNo % S.usler.Count == 0; }
-        var liste = S.filo.Where(p => p.durum == "ok" && Burada(p)).OrderBy(p => p.rota == 0 ? 1 : 0).Take(Havalimani.KapiSayisi).ToList();
+        var liste = S.filo.Where(p => p.durum == "ok" && Burada(p)).OrderBy(p => p.rota == 0 ? 1 : 0).Take(Havalimani.ToplamKapi).ToList();
 
         foreach (var u in Ucak.hepsi.Where(x => x.yabanci == null && !x.ozel).ToList())
             if (!liste.Any(p => p.id == u.id && p.rota == u.rota)) { Ucak.hepsi.Remove(u); if (takip == u) takip = null; Destroy(u.transform.parent.gameObject); }
@@ -108,7 +108,7 @@ public partial class Oyun : MonoBehaviour
         foreach (var p in liste)
         {
             if (Ucak.hepsi.Any(u => u.id == p.id && u.yabanci == null && !u.ozel)) continue;
-            int kapi = Enumerable.Range(0, Havalimani.KapiSayisi).First(i => !dolu.Contains(i)); dolu.Add(kapi);
+            int kapi = Enumerable.Range(0, Havalimani.ToplamKapi).First(i => !dolu.Contains(i)); dolu.Add(kapi);
             TrafikKapiBosalt(kapi);
             var u = Ucak.Olustur(ucakKok, p.T, kapi, S, p.reg);
             u.id = p.id; u.rota = p.rota; u.ucusNo = Sirket.SeferNo(p);
@@ -467,6 +467,14 @@ public partial class Oyun : MonoBehaviour
                 odak = new Vector3(0, 6, 80); yaw = 12; pitch = 24; uzaklik = 470; saat = 13; yield return Al("44_kapi_" + Havalimani.KapiSayisi);
                 Debug.Log($"TEST kapi seviye={g} kapi={Havalimani.KapiSayisi} ucak=" + string.Join(",", Ucak.hepsi.Where(u => !u.ozel).Select(u => u.tip.Kod + (u.yabanci != null ? "*" : "")).Distinct()));
             }
+            {
+                int uy = Array.FindIndex(Tesis.Hepsi, t => t.Kod == "uydu");
+                Array.Clear(sv, 0, sv.Length); sv[0] = 2; sv[heli] = 2; sv[2] = sv[3] = sv[4] = sv[5] = sv[6] = sv[8] = 1; sv[uy] = 2;
+                kirli = true; Time.timeScale = 10; yield return new WaitForSecondsRealtime(18);
+                odak = new Vector3(0, 6, -40); yaw = 15; pitch = 28; uzaklik = 560; saat = 13; yield return Al("46_uydu");
+                odak = new Vector3(60, 4, -60); yaw = 160; pitch = 22; uzaklik = 240; yield return Al("47_uydu_yakin");
+                Debug.Log($"TEST uydu kapi={Havalimani.UyduKapi} uydudaki={Ucak.hepsi.Count(u => !u.ozel && u.kapi >= Havalimani.KapiSayisi)} durumlar={string.Join(",", Ucak.hepsi.Where(u => !u.ozel && u.kapi >= Havalimani.KapiSayisi).Select(u => u.durum))}");
+            }
             Array.Copy(eski, sv, eski.Length); kirli = true; Time.timeScale = 1; Gorunum(0);
         }
         // VIP filo: al, göreve gönder, kuleden yönet, sponsorluk
@@ -477,9 +485,9 @@ public partial class Oyun : MonoBehaviour
             vipTur = 1; yield return new WaitForSecondsRealtime(1); yield return Al("51_vip_al_jet");
             vipSekme = 0; yield return Al("52_vip_isler");
             vipSekme = 1; yield return new WaitForSecondsRealtime(1); yield return Al("53_vip_filo");
-            panel = -1; kirli = true; Time.timeScale = 1; takip = null; odak = new Vector3(0, 4, -20); yaw = 8; pitch = 30; uzaklik = 330; saat = 13; yield return Al("54_apron");
-            odak = new Vector3(110, 4, -28); yaw = -25; pitch = 18; uzaklik = 100; yield return Al("55_helikopterler");
-            odak = new Vector3(-130, 4, -28); yaw = 25; pitch = 20; uzaklik = 130; yield return Al("56_jetler");
+            panel = -1; kirli = true; Time.timeScale = 1; takip = null; odak = new Vector3(330, 4, -45); yaw = 8; pitch = 30; uzaklik = 330; saat = 13; yield return Al("54_apron");
+            odak = new Vector3(345, 4, -45); yaw = -25; pitch = 18; uzaklik = 110; yield return Al("55_helikopterler");
+            odak = new Vector3(-335, 4, -55); yaw = 25; pitch = 20; uzaklik = 140; yield return Al("56_jetler");
             int gonderilen = 0;
             foreach (var a in S.ozelFilo) { var i = S.isler.FirstOrDefault(x => Sirket.Uygun(a, x)); if (i != null) { Sirket.IseGonder(a, i); if (a.bitis > 0) { gonderilen++; a.bitis = S.gun + 3; } } }
             Ucak.kuleElle = true; var izinler = new Dictionary<string, int>(); var haller = new HashSet<string>();

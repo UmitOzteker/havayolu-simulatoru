@@ -131,7 +131,7 @@ public static partial class Sirket
     static int Sira(string kod) => Array.FindIndex(Tesis.Hepsi, t => t.Kod == kod);
     public static int Herhangi(string kod) { int i = Sira(kod); return S.usler.Max(b => Seviye(b)[i]); }
     static int Rotada(string a, string b, string kod) { int i = Sira(kod); return Math.Max(S.usler.Contains(a) ? Seviye(a)[i] : 0, S.usler.Contains(b) ? Seviye(b)[i] : 0); }
-    public static int Kapi(string us) => 4 * (Seviye(us)[0] + 1);
+    public static int Kapi(string us) => 4 * (Seviye(us)[0] + 1) + 4 * Seviye(us)[Sira("uydu")];
     public static int Bagli(string us) => S.filo.Count(p => { var r = HatBul(p.rota); return r != null && (r.a == us || r.b == us); });
     public static bool KapiYetersiz(string us) => S.usler.Contains(us) && Bagli(us) > Kapi(us);
     public static bool Insa(string us, int i)

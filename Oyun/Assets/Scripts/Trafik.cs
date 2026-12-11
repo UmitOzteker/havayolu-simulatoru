@@ -6,7 +6,7 @@ using UnityEngine;
 // Havalimanını kullanan diğer havayolları ve köşedeki kalkış-iniş tablosu.
 public partial class Oyun
 {
-    int TrafikSayisi => 2 + Havalimani.PistSayisi + Havalimani.Asama;
+    int TrafikSayisi => 2 + Havalimani.PistSayisi + Havalimani.Asama + Havalimani.UyduKapi / 2;
     Transform trafikKok;
     float trafikSayac = 2;
     bool tabloKucuk;
@@ -92,7 +92,7 @@ public partial class Oyun
         if (trafikSayac > 0 || Ucak.hepsi.Count(u => u.yabanci != null) >= TrafikSayisi) return;
         trafikSayac = 6;
         var dolu = new HashSet<int>(Ucak.hepsi.Where(u => !u.ozel).Select(u => u.kapi));
-        var bos = Enumerable.Range(0, Havalimani.KapiSayisi).Where(i => !dolu.Contains(i)).ToList();
+        var bos = Enumerable.Range(0, Havalimani.ToplamKapi).Where(i => !dolu.Contains(i)).ToList();
         if (bos.Count == 0) return;
         TrafikEkle(bos[bos.Count - 1], UnityEngine.Random.value < .4f);
     }
@@ -217,7 +217,7 @@ public partial class Oyun
             PanoMetni(new Rect(r.x + x[0], y + 3, 52, 20), (dk / 60 % 24).ToString("00") + ":" + (dk % 60).ToString("00"), Color.white);
             PanoMetni(new Rect(r.x + x[1], y + 3, 70, 20), u.ucusNo, u.yabanci == null ? PanoSari : Color.white);
             PanoMetni(new Rect(r.x + x[2], y + 3, 142, 20), sehir, Color.white);
-            PanoMetni(new Rect(r.x + x[3], y + 3, 40, 20), "A" + (u.kapi + 1), PanoSari);
+            PanoMetni(new Rect(r.x + x[3], y + 3, 40, 20), Havalimani.KapiAdi(u.kapi), PanoSari);
             ColorUtility.TryParseHtmlString(renk, out var c);
             PanoMetni(new Rect(r.x + x[4], y + 3, 148, 20), durumu, c);
             y += 23;

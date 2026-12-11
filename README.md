@@ -17,6 +17,7 @@ Unity ile yapılmış bir havayolu yönetim oyunu.
 - Terminal kapı sayısı tesis seviyesiyle büyür (7, 9, 11 kapı) ve yeni kanatlar gerçekten eklenir
 - Çeşitli trafik: her havayolu kendi filosundan uçak ve kendi renk düzeniyle gelir, uçaklar yerde birbirinin içine girmez
 - Çok daha fazla uyarı ve olay: 35 karar olayı ve günlük hava, trafik, bakım uyarıları
+- Uydu terminal: ana terminalin karşısında ikinci bir iskele, +4 kapı (iki seviye); pistler daha geride
 - VIP filo: 31 helikopter ve iş jeti satın al, özel işlere gönder
 - Sponsorluk: sponsor anlaşmaları ve kendi sponsorlukların
 

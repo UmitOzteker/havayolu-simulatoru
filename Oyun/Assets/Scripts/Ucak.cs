@@ -132,8 +132,10 @@ public partial class Ucak : MonoBehaviour
     // ---------- hareket ----------
     public bool ozel;                 // VIP iş jeti: kapı yerine kendi apronunda durur
     public Vector3 ozelPark;
+    public bool Uydu => !ozel && Havalimani.Uydude(kapi);          // uydu terminal kapısı: burun öbür yöne bakar
     float X => ozel ? ozelPark.x : Havalimani.KapiX(kapi);
-    Vector3 Park => ozel ? ozelPark : new Vector3(X, 0, Havalimani.ParkZ);
+    Vector3 Park => ozel ? ozelPark : new Vector3(X, 0, Uydu ? Havalimani.UyduParkZ : Havalimani.ParkZ);
+    Quaternion ParkYon => Quaternion.Euler(0, Uydu ? 180 : 0, 0);
     public void OzelGonder() { if (durum == Durum.Bosta) Gec(Durum.TaksiGidis); }
     public void Gorevde() { Gec(Durum.Uzakta); ucusTamam = true; sayac = 0; }
     public void Don() { if (durum == Durum.Uzakta && ucusTamam) { ucusTamam = false; sayac = 3; } }
@@ -141,13 +143,13 @@ public partial class Ucak : MonoBehaviour
     public void KapidaBaslat(float gecikme)
     {
         transform.position = Park;
-        transform.rotation = Quaternion.identity;
+        transform.rotation = ParkYon;
         Gec(Durum.Hizmet);
         sayac = gecikme;
     }
 
     public void UzaktaBaslat(float gecikme) { Gec(Durum.Uzakta); sayac = gecikme; }
-    public void BostaBaslat() { transform.position = Park; transform.rotation = Quaternion.identity; durum = Durum.Bosta; }
+    public void BostaBaslat() { transform.position = Park; transform.rotation = ParkYon; durum = Durum.Bosta; }
 
     void Gorunur(bool v) { foreach (var rr in GetComponentsInChildren<Renderer>()) rr.enabled = v; flas.enabled = v; }
 
@@ -156,7 +158,7 @@ public partial class Ucak : MonoBehaviour
     void Gec(Durum d)
     {
         durum = d;
-        float pz = PZ, tz = Havalimani.TaksiZ;
+        float pz = PZ, tz = Havalimani.TaksiZ, s = Uydu ? -1 : 1;
         switch (d)
         {
             case Durum.Uzakta: Gorunur(false); sayac = Random.Range(30f, 70f); break;
@@ -172,7 +174,7 @@ public partial class Ucak : MonoBehaviour
                 break;
             case Durum.TaksiGelis:
                 Yol(new Vector3(-252, 0, pz + 12), new Vector3(-250, 0, tz - 12), new Vector3(-238, 0, tz), new Vector3(X - 14, 0, tz),
-                    new Vector3(X - 4, 0, tz + 4), new Vector3(X, 0, tz + 16), Park);
+                    new Vector3(X - 4, 0, tz + 4 * s), new Vector3(X, 0, tz + 16 * s), Park);
                 break;
             case Durum.YolcuIniyor: sayac = 22; YolcuKur(); break;
             case Durum.Hizmet:
@@ -183,7 +185,7 @@ public partial class Ucak : MonoBehaviour
                 break;
             case Durum.Binis: AraclariKaldir(); geriIzni = false; sayac = 34; YolcuKur(); if (etkiSesi) etkiSesi.PlayOneShot(Ses.Anons, .35f); break;
             case Durum.Geriitme:
-                Yol(new Vector3(X, 0, tz + 20), new Vector3(X - 5, 0, tz + 7), new Vector3(X - 20, 0, tz));
+                Yol(new Vector3(X, 0, tz + 20 * s), new Vector3(X - 5, 0, tz + 7 * s), new Vector3(X - 20, 0, tz));
                 break;
             case Durum.TaksiGidis:
                 taksiIzni = !kuleElle || !Bizim; YolKur();
@@ -294,7 +296,7 @@ public partial class Ucak : MonoBehaviour
                 if (Surus(hiz, 6)) { PistiBirak(); Gec(Durum.TaksiGelis); }
                 break;
             case Durum.TaksiGelis:
-                if (!OndeUcakVar() && !Engelli() && Surus(hedef >= 5 ? 7 : 17, 60)) { transform.rotation = Quaternion.identity; if (ozel) durum = Durum.Bosta; else Gec(Durum.YolcuIniyor); }
+                if (!OndeUcakVar() && !Engelli() && Surus(hedef >= 5 ? 7 : 17, 60)) { transform.rotation = ParkYon; if (ozel) durum = Durum.Bosta; else Gec(Durum.YolcuIniyor); }
                 break;
             case Durum.YolcuIniyor:
                 sayac -= dt; Yolcular(false);
@@ -354,8 +356,8 @@ public partial class Ucak : MonoBehaviour
     }
 
     // ---------- yolcular ----------
-    Vector3 KorukBas => new Vector3(X - 13, 3.4f, Havalimani.TerminalZ + 4);
-    Vector3 KorukSon => new Vector3(X - 3.6f, 3.4f, Havalimani.ParkZ + 10);
+    Vector3 KorukBas => Uydu ? new Vector3(X + 13, 3.4f, Havalimani.UyduIskeleZ) : new Vector3(X - 13, 3.4f, Havalimani.TerminalZ + 4);
+    Vector3 KorukSon => Uydu ? new Vector3(X + 3.6f, 3.4f, Havalimani.UyduParkZ - 10) : new Vector3(X - 3.6f, 3.4f, Havalimani.ParkZ + 10);
 
     void YolcuKur()
     {
@@ -434,6 +436,11 @@ public partial class Ucak : MonoBehaviour
                 case 1: bas = new Vector3(X + 24, 0, 52); son = new Vector3(X + 6.5f, 0, pz + 9); yon = 190; break;
                 case 2: bas = new Vector3(X - 30, 0, 12); son = new Vector3(X - 7, 0, pz - 3); yon = 55; break;
                 default: bas = new Vector3(X - 32, 0, 38); son = new Vector3(X - 10, 0, pz + 5); yon = 95; break;
+            }
+            if (Uydu)
+            {
+                Vector3 Ay(Vector3 v) => new Vector3(2 * X - v.x, 0, Havalimani.UyduParkZ - (v.z - Havalimani.ParkZ));
+                bas = Ay(bas); son = Ay(son); yon += 180;
             }
             a.t.position = Vector3.Lerp(bas, son, a.k);
             a.t.rotation = Quaternion.Euler(0, yon, 0);
