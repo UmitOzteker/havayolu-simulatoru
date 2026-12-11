@@ -93,9 +93,9 @@ public partial class Oyun
     Karar karar; OlayBaglam baglam; string sonuc; bool sorulanUcak, sorulanYolcu;
     string onayBaslik, onayMetin; Action onay;
     string duyuru; float duyuruBitis;
-    void Duyur(string t) { duyuru = t; duyuruBitis = Time.unscaledTime + 5; }
+    void Duyur(string t) { duyuru = t; duyuruBitis = Time.unscaledTime + 5; Ses.Cal(Ses.Bildirim, .7f); }
     void Sor(string baslik, string metin, Action evet) { onayBaslik = baslik; onayMetin = metin; onay = evet; }
-    void OlayAc(Karar k, OlayBaglam c) { karar = k; baglam = c; sonuc = null; sorulanUcak = sorulanYolcu = false; }
+    void OlayAc(Karar k, OlayBaglam c) { if (k.is_) Ses.Cal(Ses.Bildirim); karar = k; baglam = c; sonuc = null; sorulanUcak = sorulanYolcu = false; }
 
     // ---------- stiller ----------
     const string Koyu = "#16202b", Soluk_ = "#68778a", Iyi = "#128a52", Kotu = "#c43b32", Uyari = "#a86500", Vurgu = "#1f5fd6";
@@ -857,6 +857,10 @@ public partial class Oyun
         Kalin("Logo");
         OnizlemeCiz(370);
         LogoSecici(S.logo, S.logoDosya, (k, d) => { S.logo = k; S.logoDosya = d; Sirket.Kaydet(); Sirket.Yenile(); });
+        Kalin("Ses");
+        GUILayout.BeginHorizontal();
+        for (int i = 0; i < 4; i++) if (B(Ses.SeviyeAdi[i], 90, Ses.Seviye == i)) { int k = i; Yap(() => { Ses.Seviye = k; Ses.Cal(Ses.Bildirim); }); }
+        GUILayout.EndHorizontal();
         Kalin("Hizmet seviyesi");
         GUILayout.BeginHorizontal();
         for (int i = 0; i < 3; i++) if (B(Sirket.ServisAdi[i], 122, S.servis == i)) { int k = i; Yap(() => S.servis = k); }

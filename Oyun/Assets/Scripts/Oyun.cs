@@ -53,6 +53,7 @@ public partial class Oyun : MonoBehaviour
         RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
         RenderSettings.fogStartDistance = 600; RenderSettings.fogEndDistance = 2600;
 
+        Ses.Kur(cam.gameObject);
         devamVar = !test && Sirket.Yukle();
         if (!devamVar) Sirket.S = null;
         Esle();
@@ -145,6 +146,7 @@ public partial class Oyun : MonoBehaviour
         }
     }
 
+    float alarmZamani;
     bool Duraklatildi => baslangic || karar != null || sonuc != null || secici || onay != null || kabin != null || (Sirket.S != null && Sirket.S.iflas);
 
     void Update()
@@ -166,6 +168,10 @@ public partial class Oyun : MonoBehaviour
         if (baslangic && Sirket.S == null && Taslak().Imza() != boyaImza.Replace("vitrin", "")) kirli = true;
         if (kirli) Esle();
         OnizlemeGuncelle();
+        // düğme tıklamaları ve acil durum alarmı
+        if (Input.GetMouseButtonUp(0) && suruklemeUi) Ses.Cal(Ses.Tik, .6f);
+        if (karar != null && !karar.is_ && sonuc == null && Time.unscaledTime >= alarmZamani) { Ses.Cal(Ses.Alarm); alarmZamani = Time.unscaledTime + 5; }
+        if (karar == null) alarmZamani = 0;
         saat = Mathf.Repeat(saat + Time.deltaTime / 40f, 24f);
         Isik();
         Kamera();
@@ -339,6 +345,9 @@ public partial class Oyun : MonoBehaviour
             Galeri(d, "21_capraz_" + i, new Vector3(1, .75f, .8f), i * 20, 20);
             yield return null;
         }
+
+        var sesli = Ucak.hepsi.Where(u => u.motorSesi).ToList();
+        Debug.Log($"TEST ses klip={new[] { Ses.Jet, Ses.Pervane, Ses.Ortam, Ses.Tik, Ses.Bildirim, Ses.Anons, Ses.Alarm, Ses.Teker }.Count(c => c && c.samples > 0)}/8 motor={sesli.Count} calan={sesli.Count(u => u.motorSesi.isPlaying)} enYuksek={(sesli.Count > 0 ? sesli.Max(u => u.motorSesi.volume) : 0):0.00}");
 
         // kural testi: bütün olayların bütün seçenekleri + iki yıl
         karar = null; sonuc = null;
