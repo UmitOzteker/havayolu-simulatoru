@@ -5,7 +5,7 @@ using UnityEngine;
 public static class Ses
 {
     const int Hz = 44100;
-    public static AudioClip Jet, Pervane, Ortam, Tik, Bildirim, Anons, Alarm, Teker;
+    public static AudioClip Jet, Pervane, Ortam, Tik, Bildirim, Anons, Alarm, Teker, Kalkis, TersItki, Telsiz;
     static AudioSource arayuz, ortam;
     static int seviye = 2;                       // 0 kapalı, 1 kısık, 2 orta, 3 yüksek
     public static readonly string[] SeviyeAdi = { "Kapalı", "Kısık", "Orta", "Yüksek" };
@@ -39,6 +39,29 @@ public static class Ses
             float ciyak = Mathf.Sin(t * 2 * Mathf.PI * (1150 - t * 500) + Mathf.Sin(t * 190) * 3);
             return (ciyak * .25f + suzgec * .6f) * Mathf.Exp(-t * 6) * Mathf.Min(1, t * 90);
         });
+
+        // kalkış: giderek yükselen, sonra uzaklaşan gürleme
+        var k1 = new System.Random(11); float a1 = 0, b1 = 0, faz = 0;
+        Kalkis = Tek("kalkis", 11f, t =>
+        {
+            float g1 = (float)k1.NextDouble() * 2 - 1;
+            a1 += (g1 - a1) * .045f; b1 += (g1 - b1) * .3f;
+            faz += 2 * Mathf.PI * Mathf.Lerp(620, 1750, Mathf.Clamp01(t / 4)) / Hz;
+            float guc = Mathf.Min(1, .25f + t / 3) * Mathf.Clamp01((11 - t) / 4);
+            return (a1 * 3.2f + b1 * .35f + Mathf.Sin(faz) * .06f + Mathf.Sin(faz * 1.51f) * .03f) * guc * .75f;
+        });
+        // iniş sonrası ters itki
+        var k2 = new System.Random(13); float a2 = 0, b2 = 0;
+        TersItki = Tek("tersitki", 5f, t =>
+        {
+            float g2 = (float)k2.NextDouble() * 2 - 1;
+            a2 += (g2 - a2) * .07f; b2 += (g2 - b2) * .45f;
+            float guc = Mathf.Min(1, t * 3) * Mathf.Clamp01((5 - t) / 2.5f);
+            return (a2 * 2.4f + b2 * .45f) * guc * .7f;
+        });
+        // telsiz cızırtısı ve bip
+        var k3 = new System.Random(17);
+        Telsiz = Tek("telsiz", .32f, t => t < .07f ? Mathf.Sin(t * 2 * Mathf.PI * 1850) * .22f : ((float)k3.NextDouble() * 2 - 1) * .13f * Mathf.Clamp01((.32f - t) * 8));
 
         arayuz = kok.AddComponent<AudioSource>(); arayuz.playOnAwake = false; arayuz.ignoreListenerPause = true;
         ortam = kok.AddComponent<AudioSource>(); ortam.clip = Ortam; ortam.loop = true; ortam.volume = .22f; ortam.Play();
