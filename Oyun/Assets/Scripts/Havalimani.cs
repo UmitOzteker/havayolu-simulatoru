@@ -347,7 +347,14 @@ public static class Havalimani
             float x = KapiX(i) + 21;
             HazirArac(kok, "bagaj", new Vector3(x, 0, 51), 0);
             if (i % 3 == 1) HazirArac(kok, "tanker", new Vector3(x - 1, 0, 23), 0);
+            HazirArac(kok, "gpu", new Vector3(x - 30, 0, 49), 0);
+            if (i % 2 == 0) HazirArac(kok, "merdiven", new Vector3(x - 36, 0, 14), 0);
         }
+        // itfaiye istasyonu kulenin dibinde, apronda iki otobüs
+        HazirArac(kok, "itfaiye", new Vector3(176, 0, 163), 90);
+        HazirArac(kok, "itfaiye", new Vector3(176, 0, 178), 90);
+        HazirArac(kok, "otobus", new Vector3(-KapiSayisi * KapiAralik / 2 - 45, 0, 22), 90);
+        HazirArac(kok, "otobus", new Vector3(KapiSayisi * KapiAralik / 2 + 45, 0, 10), -90);
     }
 
     static void Terminal(Transform kok, string ad)
@@ -435,7 +442,7 @@ public static class Havalimani
     static void Kule(Transform kok, Vector3 p)
     {
         Model(kok, "kule", p);
-        Yapi.Kure(kok, p + Vector3.up * 60, 1.4f, Yapi.Isik("#ff3b30"));
+        Yapi.Kure(kok, p + Vector3.up * 61, 1.4f, Yapi.Isik("#ff3b30"));
     }
 
     static void Hangar(Transform kok, Vector3 p) => Model(kok, "hangar", p);

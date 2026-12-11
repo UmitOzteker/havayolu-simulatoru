@@ -427,3 +427,130 @@ SAHNE += [("terminal_9", lambda: kapili(9, terminal)), ("terminal_11", lambda: k
           ("terminal_kucuk_9", lambda: kapili(9, terminal_kucuk)), ("terminal_kucuk_11", lambda: kapili(11, terminal_kucuk))]
 SAHNE += [("terminal_kucuk", terminal_kucuk), ("kubbe", kubbe), ("taht", taht), ("katotopark", katotopark), ("metro", metro), ("vagon", vagon)]
 ARACLAR += [("heli", heli), ("rotor", rotor), ("kuyrukrotor", kuyrukrotor)]
+
+
+# ---------------------------------------------------------------- İstanbul Havalimanı'na benzer kule ve yeni yer araçları
+def kule():
+    """Kıvrımlı, yukarı doğru açılan beyaz gövde, üstte iki katlı çıkıntılı cam kabin; altta geniş yuvarlak yapı."""
+    m = Model()
+    donel(m, "Duvar", (0, 0, 0), (0, 1, 0), [(0, 14), (.8, 14.3), (5.2, 12.6), (6.4, 10.8), (6.8, 8)], 40)
+    for k in range(14):
+        t = k / 14 * math.tau
+        kutu(m, "CamIsik", (math.cos(t) * 13.4, 2.9, math.sin(t) * 13.4), (3.4, 1.5, .4), .1, -(math.degrees(t) + 90))
+    halkalar = []
+    n = 40
+    for k in range(17):
+        t = k / 16
+        h = 6.8 + t * 39.2
+        r = 4.8 * (1 - .3 * math.sin(math.pi * min(1.0, t * 1.1))) + 3.4 * t ** 3.2
+        cx = 1.3 * math.sin(math.pi * t * 1.35) - 1.6 * t ** 2
+        halka = []
+        for i in range(n):
+            a = i / n * math.tau
+            s = 1 + .07 * max(0, math.cos(a - .8 - t * 1.2)) ** 4          # gövde boyunca kıvrılan sırt
+            halka.append((cx + r * 1.12 * s * math.cos(a), h, r * .92 * s * math.sin(a)))
+        halkalar.append(halka)
+    dokum(m, "Beyaz", halkalar, True, 28)
+    y0 = 46.0
+    donel(m, "Beyaz", (0, 0, 0), (0, 1, 0), [(y0 - .6, 6.6), (y0, 8.9), (y0 + .8, 8.7), (y0 + 1.1, 7.2)], 40)
+    donel(m, "Cam", (0, 0, 0), (0, 1, 0), [(y0 + 1.1, 6.6), (y0 + 4.3, 7.3)], 40)
+    donel(m, "Beyaz", (0, 0, 0), (0, 1, 0), [(y0 + 4.3, 7.9), (y0 + 4.7, 8.1), (y0 + 5.4, 7.4)], 40)
+    donel(m, "Cam", (0, 0, 0), (0, 1, 0), [(y0 + 5.4, 5.9), (y0 + 8.2, 6.4)], 40)
+    donel(m, "Cati", (0, 0, 0), (0, 1, 0), [(y0 + 8.2, 7.2), (y0 + 8.7, 7.2), (y0 + 9.5, 6), (y0 + 10, 2)], 40)
+    for k in range(20):
+        t = k / 20 * math.tau
+        silindir(m, "Celik", (math.cos(t) * 7.0, y0 + 2.7, math.sin(t) * 7.0), (0, 1, 0), .07, 3.2, 6)
+        silindir(m, "Celik", (math.cos(t) * 6.2, y0 + 6.8, math.sin(t) * 6.2), (0, 1, 0), .07, 2.8, 6)
+    for k in range(10):
+        t = k / 10 * math.tau
+        kutu(m, "CamIsik", (math.cos(t) * 7.05, y0 + 2.7, math.sin(t) * 7.05), (1.8, .5, .12), .03, -(math.degrees(t) + 90))
+    silindir(m, "Gri", (0, y0 + 13, 0), (0, 1, 0), .25, 6, 8)
+    for y in (y0 + 11.5, y0 + 13.6):
+        kutu(m, "Gri", (0, y, 0), (3.4, .14, .14), .02)
+    for s in (-1, 1):
+        silindir(m, "Gri", (s * 3.0, y0 + 11.2, 0), (0, 1, 0), .07, 2.4, 6)
+    return m
+
+
+def merdiven():
+    """Yolcu merdiven aracı."""
+    m = Model()
+    kutu(m, "Koyu", (0, .95, .6), (2.3, .35, 8), .08)
+    camli_kabin(m, "Beyaz", (0, 2.0, 3.6), (2.4, 1.9, 1.7))
+    kutu(m, "Beyaz", (0, 2.1, .6), (2.3, 2.0, 3.0), .2)
+    kutu(m, "Mavi", (0, 1.6, .6), (2.34, .4, 3.04), .02)
+    for k in range(9):
+        z = -3.8 + k * .46
+        kutu(m, "Gri", (0, 1.15 + k * .24, z), (1.3, .1, .44), .02)
+    for s in (-1, 1):
+        silindir(m, "Metal", (s * .72, 2.6, -1.9), (0, 2.2, 3.6), .045, 4.4, 6)
+        silindir(m, "Metal", (s * .72, 3.15, -1.9), (0, 2.2, 3.6), .03, 4.4, 6)
+    kutu(m, "Gri", (0, 3.35, .55), (2.2, .14, 1.9), .03)
+    for s in (-1, 1):
+        kutu(m, "Metal", (s * 1.05, 3.75, .55), (.06, .9, 1.9), .02)
+        silindir(m, "Metal", (s * 1.0, 4.9, -.2), (0, 1, 0), .05, 3.4, 6)
+        silindir(m, "Metal", (s * 1.0, 4.9, 1.3), (0, 1, 0), .05, 3.4, 6)
+    kutu(m, "Beyaz", (0, 6.65, .55), (2.4, .12, 2.1), .04)
+    farlar(m, 2.4, 1.3, 4.5, -3.4)
+    tekerlekler(m, 1.1, [-2.2, 3.4], .55, .42)
+    return m
+
+
+def gpu():
+    """Yer güç ünitesi: uçağa kablo ile elektrik verir."""
+    m = Model()
+    kutu(m, "Sari", (0, 1.15, 0), (1.35, 1.3, 2.3), .14)
+    kutu(m, "Koyu", (0, 1.2, 1.2), (1.1, .9, .05), .02)
+    kutu(m, "Gri", (0, 1.9, 0), (1.2, .12, 2.1), .03)
+    for s in (-1, 1):
+        silindir(m, "Koyu", (s * .5, 1.0, -1.17), (0, 0, 1), .17, .1, 10)
+    donel(m, "Koyu", (0, 1.4, -1.25), (0, 0, 1), [(0, .3), (.18, .38), (.36, .3)], 12)
+    silindir(m, "Metal", (0, .5, 1.9), (0, 0, 1), .05, 1.9, 6)
+    tekerlekler(m, .62, [-.7, .7], .3, .22)
+    return m
+
+
+def itfaiye():
+    """Havalimanı itfaiye aracı (üç akslı, çatı topu ve ışıkla)."""
+    m = Model()
+    kutu(m, "Koyu", (0, 1.0, 0), (2.4, .4, 9.2), .08)
+    camli_kabin(m, "Kirmizi", (0, 2.5, 3.7), (2.6, 2.3, 2.2))
+    kutu(m, "Kirmizi", (0, 2.5, -1.3), (2.6, 2.7, 6.4), .2)
+    kutu(m, "Beyaz", (0, 2.0, -1.3), (2.64, .4, 6.44), .02)
+    for k in range(4):
+        kutu(m, "Metal", (0, 2.5, -3.3 + k * 1.6), (2.66, 1.4, .06), .02)
+    kutu(m, "Gri", (0, 4.0, -1.3), (.8, .12, 6.0), .02)
+    for s in (-1, 1):
+        silindir(m, "Metal", (s * .5, 4.2, -1.3), (0, 0, 1), .06, 6.0, 6)
+    silindir(m, "Sari", (0, 4.3, 1.6), (0, 1, 0), .2, .45, 10)
+    silindir(m, "Sari", (0, 4.75, 1.9), (0, 0, 1), .1, .9, 8)
+    kutu(m, "Mavi", (0, 3.85, 4.1), (1.5, .16, .35), .04)
+    for s in (-1, 1):
+        kutu(m, "Kirmizi", (s * .5, 3.95, 4.1), (.5, .1, .3), .03)
+    kutu(m, "Gri", (0, 1.4, 5.1), (2.5, .5, .35), .08)
+    farlar(m, 2.5, 1.4, 4.85, -4.62)
+    tekerlekler(m, 1.2, [-3.0, -1.7, 3.2], .65, .5)
+    return m
+
+
+def otobus():
+    """Apronda yolcu taşıyan körüklü otobüs."""
+    m = Model()
+    for z0 in (-3.2, 4.0):
+        kutu(m, "Beyaz", (0, 1.75, z0), (2.95, 2.3, 6.6 if z0 > 0 else 6.0), .22)
+    kutu(m, "Koyu", (0, 1.7, .5), (2.4, 2.1, 1.4), .15)                         # körük
+    for s in (-1, 1):
+        for z0, boy in ((-3.2, 5.6), (4.0, 6.2)):
+            kutu(m, "Cam", (s * 1.48, 2.05, z0), (.06, 1.0, boy), .03)
+        for z in (-5.0, -3.4, 3.0, 4.6):
+            kutu(m, "Mavi", (s * 1.49, 1.25, z), (.05, 1.5, 1.1), .03)
+    kutu(m, "Cam", (0, 2.1, 7.35), (2.7, 1.2, .08), .04)
+    kutu(m, "Mavi", (0, 1.15, 0), (2.97, .35, 13.6), .02)
+    kutu(m, "Gri", (0, 2.95, 0), (2.5, .12, 13.2), .04)
+    farlar(m, 2.9, .8, 7.35, -6.3)
+    tekerlekler(m, 1.15, [-4.6, -1.8, 5.2], .5, .38)
+    return m
+
+
+ARACLAR += [("merdiven", merdiven), ("gpu", gpu), ("itfaiye", itfaiye), ("otobus", otobus)]
+SAHNE = [(a, f) if a != "kule" else (a, kule) for a, f in SAHNE]
