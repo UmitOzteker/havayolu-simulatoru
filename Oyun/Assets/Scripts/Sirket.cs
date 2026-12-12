@@ -6,7 +6,7 @@ using UnityEngine;
 
 // ---------- kayıtlı veri ----------
 [Serializable] public class Plane { public int id; public string reg, tip, durum = "ok", isAdi = ""; public bool kira = true; public int bus, eko, rota, sefer, biter; public string renk = ""; public double yas, saglik = 100, aylik, deger, saatA, saatC; public bool wifi, ife, koltuk, motor; public Tip T => Tip.Bul[tip]; }
-[Serializable] public class Hat { public int id, acildi; public string a, b; public double eko, bus, hPax, hKap, hKar, sonPax, sonLf, sonKar; public bool veriVar; }
+[Serializable] public class Hat { public int id, acildi; public string a, b; public double eko, bus, hPax, hKap, hKar, sonPax, sonLf, sonKar; public bool veriVar; public int oto; }   // oto: 0 elle, 1 %90+ doluluk, 2 en yüksek kâr
 [Serializable] public class Rekabet { public string k; public double sefer, fiyat; }
 [Serializable] public class Pilot { public int id, egitim, saat; public string ad, aile; public bool kaptan; public double maas; }
 [Serializable] public class Teklif { public int id, teslim; public string tip; public bool kira; public double yas, saglik = 100, fiyat; }
@@ -25,6 +25,7 @@ public class Durumu
     public int gun, sira, servis = 1, olaySik = 1, sonOlay;
     public double nakit, borc, itibar = 55, yakit = .78, ekipCarpan = 1, dakiklik = .9, hedgeFiyat;
     public int hedgeBit, kabin;
+    public int otoFiyat;                        // yeni rotaların fiyat modu
     public bool otoBakim = true, iflas;
     public List<string> usler = new List<string>(), sonOlaylar = new List<string>();
     public List<Plane> filo = new List<Plane>();
@@ -291,8 +292,62 @@ public static partial class Sirket
         o.gelir += o.kargo;
         c[6] = o.gelir * .06;
         o.gider = c.Sum(); o.kar = o.gelir - o.gider;
-        o.doluluk = (o.yolcuE + o.yolcuB) / Math.Max(1, o.kapE + o.kapB);
+        o.doluluk = o.kapE + o.kapB > 0 ? (o.yolcuE + o.yolcuB) / (o.kapE + o.kapB) : capK > 0 ? yukK / capK : 0;
         return o;
+    }
+
+    // ---------- otomatik bilet fiyatı ----------
+    public const double HedefDoluluk = .9;
+
+    // Verilen uçaklar için fiyatı bulur. mod 1: doluluk %90'ın altına düşmeyen en yüksek fiyat, mod 2: en yüksek kâr.
+    // Dönen değer false ise %90 hiçbir makul fiyatta tutmuyor demektir (o sınıfta en kârlı fiyat kullanılır).
+    public static bool FiyatBul(string a, string b, List<(Plane p, int sefer)> liste, int mod, ref double eko, ref double bus)
+    {
+        if (mod == 0 || liste.Count == 0) return true;
+        double d = Meydan.Mesafe(a, b), refE = RefFiyat(d), refB = RefBus(d), e0 = eko, b0 = bus;
+        bool tamam = true;
+        for (int sinif = 0; sinif < 2; sinif++)
+        {
+            double r = sinif == 0 ? refE : refB, ust = sinif == 0 ? 2.2 : 2.0, alt = .4;
+            int s = sinif;
+            Func<double, Tahmin> dene = m => s == 0 ? Hesapla(a, b, Math.Round(r * m), b0, liste) : Hesapla(a, b, e0, Math.Round(r * m), liste);
+            var ilk = dene(alt);
+            if ((s == 0 ? ilk.kapE : ilk.kapB) <= 0) continue;           // bu sınıfta koltuk yok
+            Func<Tahmin, double> dol = t => s == 0 ? t.yolcuE / t.kapE : t.yolcuB / t.kapB;
+            double sec;
+            if (mod == 1 && dol(ilk) >= HedefDoluluk + .02)
+            {
+                double lo = alt, hi = 3;                                  // doluluk fiyat arttıkça düşer: ikiye bölerek ara
+                for (int i = 0; i < 14; i++) { double o = (lo + hi) / 2; if (dol(dene(o)) >= HedefDoluluk + .02) lo = o; else hi = o; }
+                sec = lo;
+            }
+            else
+            {
+                if (mod == 1) tamam = false;
+                double en = double.MinValue; sec = 1;
+                for (double m = alt; m <= ust + .001; m += .1) { double k = dene(m).kar; if (k > en) { en = k; sec = m; } }
+                double orta = sec;
+                for (double m = Math.Max(alt, orta - .09); m <= Math.Min(ust, orta + .09); m += .01) { double k = dene(m).kar; if (k > en) { en = k; sec = m; } }
+            }
+            if (s == 0) eko = Math.Round(r * sec); else bus = Math.Round(r * sec);
+        }
+        return tamam;
+    }
+
+    public static bool OtoFiyat(Hat r)
+    {
+        if (r.oto == 0) return true;
+        var l = Ucaklar(r).Where(p => p.durum == "ok").ToList();
+        if (l.Count == 0) l = Ucaklar(r).ToList();
+        return FiyatBul(r.a, r.b, l.Select(p => (p, p.sefer)).ToList(), r.oto, ref r.eko, ref r.bus);
+    }
+
+    // rota açmadan yapılan tahminler rekabet kayıtlarını (kayıt dosyasını) büyütmesin
+    public static T Kayitsiz<T>(Func<T> f)
+    {
+        int n = S.rekabet.Count;
+        try { return f(); }
+        finally { if (S.rekabet.Count > n) S.rekabet.RemoveRange(n, S.rekabet.Count - n); }
     }
 
     // ---------- rotalar ----------
@@ -509,6 +564,7 @@ public static partial class Sirket
         var oran = EkipOrani(); double Ekip(Plane p) => oran.TryGetValue(p.T.Aile, out var v) ? v : 1;
         foreach (var r in S.hatlar)
         {
+            OtoFiyat(r);
             var e = Hesapla(r);
             if (e.sefer <= 0) continue;
             double cr = IptalOrani(r), gurultu = 1 + Gauss() * .06;
@@ -528,7 +584,9 @@ public static partial class Sirket
             double gelir = e.gelir * f * gurultu; S.hGelir += gelir; S.nakit += gelir;
             double gider = 0;
             for (int i = 0; i < 7; i++) { double v = e.kalem[i] * f * (i >= 3 && i != 4 ? gurultu : 1); if (i == 1) v = e.kalem[i] / 7 * (1 - cr * .5); Harca(i, v); gider += v; }
-            r.hPax += (e.yolcuE + e.yolcuB) * f * gurultu; r.hKap += (e.kapE + e.kapB) * f; r.hKar += gelir - gider;
+            if (e.kapE + e.kapB > 0) { r.hPax += (e.yolcuE + e.yolcuB) * f * gurultu; r.hKap += (e.kapE + e.kapB) * f; }
+            else { r.hPax += e.doluluk * f; r.hKap += f; }          // yalnız kargo: yük doluluğu
+            r.hKar += gelir - gider;
         }
         OzelGun();
         UyariGun();

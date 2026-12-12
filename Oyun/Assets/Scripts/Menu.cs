@@ -80,7 +80,7 @@ public partial class Oyun
     }
 
     // rota planı
-    class Plan { public string nereden, nereye; public int ucak, sefer; public double eko, bus; }
+    class Plan { public string nereden, nereye; public int ucak, sefer, oto; public double eko, bus; public bool tutar = true; }
     readonly Plan plan = new Plan();
     int acikHat, pazarSuzgec;
 
@@ -512,7 +512,18 @@ public partial class Oyun
         var r = Sirket.S.hatlar.FirstOrDefault(x => Sirket.HatKodu(x.a, x.b) == Sirket.HatKodu(plan.nereden, plan.nereye));
         double d = Meydan.Mesafe(plan.nereden, plan.nereye);
         plan.eko = r?.eko ?? Math.Round(Sirket.RefFiyat(d) * 1.05); plan.bus = r?.bus ?? Math.Round(Sirket.RefBus(d));
+        plan.oto = r?.oto ?? Sirket.S.otoFiyat;
     }
+
+    static readonly string[] FiyatModlari = { "Elle", "Doluluk %90+", "En yüksek kâr" };
+    void FiyatModu(string baslik, int secili, Action<int> sec)
+    {
+        GUILayout.BeginHorizontal();
+        GUILayout.Label(baslik, yazi, GUILayout.Width(110));
+        for (int i = 0; i < 3; i++) { int k = i; if (B(FiyatModlari[i], 0, secili == i)) Yap(() => sec(k)); }
+        GUILayout.EndHorizontal();
+    }
+    const string TutmuyorYazi = "Bu uçak ve sefer sayısıyla %90 doluluk tutmuyor; en kârlı fiyat kullanılıyor. Daha küçük uçak veya daha az sefer dene.";
     void Adim(string ad, string deger, Action eksi, Action arti)
     {
         GUILayout.BeginHorizontal();
@@ -540,6 +551,12 @@ public partial class Oyun
 
         if (GUILayout.Button("+  Yeni rota", ana, GUILayout.Height(46))) Yap(() => { yeniRota = true; plan.nereye = null; });
         GUILayout.Space(6);
+        if (S.hatlar.Count > 0)
+        {
+            int ortak = S.hatlar.All(x => x.oto == S.hatlar[0].oto) ? S.hatlar[0].oto : -1;
+            FiyatModu("Tüm rotalar", ortak, k => { S.otoFiyat = k; foreach (var x in S.hatlar) { x.oto = k; Sirket.OtoFiyat(x); } Sirket.Kaydet(); });
+            GUILayout.Space(6);
+        }
         foreach (var r in S.hatlar)
         {
             var h = r; var ucaklar = Sirket.Ucaklar(r).ToList();
@@ -584,13 +601,35 @@ public partial class Oyun
         GUILayout.Space(6);
         Adim("Haftalık sefer", plan.sefer + " / " + max, () => plan.sefer = Math.Max(1, plan.sefer - 1), () => plan.sefer = Math.Min(max, plan.sefer + 1));
         double ae = Math.Max(5, Math.Round(Sirket.RefFiyat(d) * .05)), ab = ae * 3;
-        Adim("Ekonomi bilet", "$" + plan.eko, () => plan.eko = Math.Max(10, plan.eko - ae), () => plan.eko += ae);
-        Adim("Business bilet", "$" + plan.bus, () => plan.bus = Math.Max(20, plan.bus - ab), () => plan.bus += ab);
+        if (secili.T.Kargo) Soluk("Kargo uçağında bilet yok; gelir ton-kilometre tarifesinden gelir.");
+        else
+        {
+            FiyatModu("Fiyat", plan.oto, k => { plan.oto = k; Sirket.S.otoFiyat = k; });
+            if (plan.oto == 0)
+            {
+                Adim("Ekonomi bilet", "$" + plan.eko, () => plan.eko = Math.Max(10, plan.eko - ae), () => plan.eko += ae);
+                Adim("Business bilet", "$" + plan.bus, () => plan.bus = Math.Max(20, plan.bus - ab), () => plan.bus += ab);
+            }
+            else
+            {
+                if (Event.current.type == EventType.Layout)
+                    plan.tutar = Sirket.Kayitsiz(() => Sirket.FiyatBul(plan.nereden, plan.nereye, new List<(Plane, int)> { (secili, plan.sefer) }, plan.oto, ref plan.eko, ref plan.bus));
+                L($"Otomatik fiyat: ekonomi <b>${plan.eko}</b> · business <b>${plan.bus}</b>");
+                if (!plan.tutar) Soluk(TutmuyorYazi);
+            }
+        }
         TahminYaz(Sirket.Hesapla(plan.nereden, plan.nereye, plan.eko, plan.bus, new List<(Plane, int)> { (secili, plan.sefer) }), plan.nereden, plan.nereye);
         double ac = S.hatlar.Any(x => Sirket.HatKodu(x.a, x.b) == Sirket.HatKodu(plan.nereden, plan.nereye)) ? 0 : Sirket.AcilisBedeli(plan.nereden, plan.nereye);
         GUILayout.Space(6);
         if (GUILayout.Button("Seferi başlat" + (ac > 0 ? " · " + Sirket.Para(ac) : ""), ana, GUILayout.Height(46)))
-            Yap(() => { if (Sirket.RotaAc(plan.nereden, plan.nereye, secili, plan.sefer, plan.eko, plan.bus)) { plan.nereye = null; plan.ucak = 0; yeniRota = false; } });
+            Yap(() =>
+            {
+                string nereye = plan.nereye;
+                if (!Sirket.RotaAc(plan.nereden, nereye, secili, plan.sefer, plan.eko, plan.bus)) return;
+                var yeni = Sirket.S.hatlar.FirstOrDefault(x => Sirket.HatKodu(x.a, x.b) == Sirket.HatKodu(plan.nereden, nereye));
+                if (yeni != null) { yeni.oto = plan.oto; Sirket.OtoFiyat(yeni); Sirket.Kaydet(); }
+                plan.nereye = null; plan.ucak = 0; yeniRota = false;
+            });
     }
 
     void RotaAyrinti(Hat hat)
@@ -602,8 +641,18 @@ public partial class Oyun
         GUILayout.BeginVertical(kart);
         TahminYaz(Sirket.Hesapla(hat, true), hat.a, hat.b);
         GUILayout.EndVertical();
-        Adim("Ekonomi bilet", "$" + hat.eko, () => hat.eko = Math.Max(10, hat.eko - ae), () => hat.eko += ae);
-        Adim("Business bilet", "$" + hat.bus, () => hat.bus = Math.Max(20, hat.bus - ab), () => hat.bus += ab);
+        FiyatModu("Fiyat", hat.oto, k => { hat.oto = k; Sirket.OtoFiyat(hat); Sirket.Kaydet(); });
+        if (hat.oto == 0)
+        {
+            Adim("Ekonomi bilet", "$" + hat.eko, () => hat.eko = Math.Max(10, hat.eko - ae), () => hat.eko += ae);
+            Adim("Business bilet", "$" + hat.bus, () => hat.bus = Math.Max(20, hat.bus - ab), () => hat.bus += ab);
+        }
+        else
+        {
+            if (Event.current.type == EventType.Layout) plan.tutar = Sirket.OtoFiyat(hat);
+            L($"Otomatik fiyat: ekonomi <b>${hat.eko}</b> · business <b>${hat.bus}</b>");
+            Soluk(plan.tutar ? "Her gün mevsime, rakibe ve uçaklara göre yeniden ayarlanır." : TutmuyorYazi);
+        }
         GUILayout.Space(8); Kalin("Bu rotadaki uçaklar");
         foreach (var p in Sirket.Ucaklar(hat).ToList())
         {
@@ -801,13 +850,43 @@ public partial class Oyun
 
     // ---------- havalimanı seçici ----------
     void SeciciAc(int amac) { secici = true; seciciAmac = amac; ara = ""; bolge = ""; seciciImza = null; seciciKay = Vector2.zero; siralama = 0; }
+    readonly Dictionary<string, string> tahminler = new Dictionary<string, string>();
+    // rota açmadan: planlayıcının seçeceği uçakla (yoksa örnek bir uçakla) haftalık doluluk ve kâr
+    Plane TahminUcagi(double d)
+    {
+        return Sirket.S.filo.FirstOrDefault(p => p.rota == 0 && p.durum != "mx" && p.T.Menzil >= d)
+            ?? new Plane { tip = Tip.Bul["A20N"].Menzil >= d ? "A20N" : "B789", reg = "örnek" };
+    }
+    string DolulukTahmini(string a, string b)
+    {
+        string yazisi;
+        if (tahminler.TryGetValue(b, out yazisi)) return yazisi;
+        double d = Meydan.Mesafe(a, b); var u = TahminUcagi(d);
+        int sefer = Math.Max(1, Sirket.AzamiSefer(d, u.T) * 3 / 4);
+        if (u.T.Menzil < d) yazisi = "menzil yetmiyor";
+        else
+        {
+            var e = Sirket.Kayitsiz(() =>
+            {
+                var r = Sirket.S.hatlar.FirstOrDefault(x => Sirket.HatKodu(x.a, x.b) == Sirket.HatKodu(a, b));
+                double eko = r?.eko ?? Math.Round(Sirket.RefFiyat(d) * 1.05), bus = r?.bus ?? Math.Round(Sirket.RefBus(d));
+                var l = new List<(Plane, int)> { (u, sefer) };
+                Sirket.FiyatBul(a, b, l, r?.oto ?? Sirket.S.otoFiyat, ref eko, ref bus);
+                return Sirket.Hesapla(a, b, eko, bus, l);
+            });
+            string renk = e.doluluk >= .8 ? "#1b8a4b" : e.doluluk >= .55 ? "#b7791f" : "#c0362c";
+            yazisi = $"<color={renk}><b>%{e.doluluk * 100:0}</b></color>  {KarYazi(e.kar)}";
+        }
+        return tahminler[b] = yazisi;
+    }
+
     void Secici(float W, float H)
     {
         string nereden = seciciAmac == 0 ? plan.nereden : null;
         string imza = ara + "|" + bolge + "|" + siralama + "|" + nereden;
         if (imza != seciciImza && Event.current.type == EventType.Layout)
         {
-            seciciImza = imza; seciciKay = Vector2.zero;
+            seciciImza = imza; seciciKay = Vector2.zero; tahminler.Clear();
             var q = Meydan.Sade(ara.Trim());
             var l = Meydan.Hepsi.Where(m => (bolge == "" || m.Bolge == bolge) && (q == "" || m.Ara.Contains(q)) && m.Kod != nereden && (seciciAmac != 2 || m.Boyut >= 3 && !Sirket.S.usler.Contains(m.Kod)));
             l = siralama == 1 && nereden != null ? l.OrderBy(m => Meydan.Mesafe(nereden, m.Kod)) : siralama == 2 ? l.OrderBy(m => m.Ad, StringComparer.Create(Meydan.Tr, false)) : l.OrderByDescending(m => m.Nufus * (1 + m.Turizm * 2) + m.Boyut * 3);
@@ -824,7 +903,7 @@ public partial class Oyun
         GUILayout.FlexibleSpace();
         if (B("Kapat ✕")) Yap(() => secici = false);
         GUILayout.EndHorizontal();
-        Soluk("Şehir, ülke kodu veya havalimanı kodu yaz");
+        Soluk(nereden == null ? "Şehir, ülke kodu veya havalimanı kodu yaz" : "Şehir veya kod yaz · sağda tahmini doluluk ve haftalık kâr (boştaki uçağınla, yoksa A320neo / 787-9 ile)");
         GUI.SetNextControlName("ara");
         ara = GUILayout.TextField(ara, 30, alan);
         GUILayout.BeginHorizontal();
@@ -859,8 +938,9 @@ public partial class Oyun
                 });
             }
             GUI.Label(new Rect(12, i * sy + 7, 60, 26), "<b>" + m.Kod + "</b>", yazi);
-            GUI.Label(new Rect(80, i * sy + 7, 360, 26), m.Ad, yazi);
-            GUI.Label(new Rect(450, i * sy + 8, 220, 26), sag, soluk);
+            GUI.Label(new Rect(80, i * sy + 7, nereden != null ? 230 : 360, 26), m.Ad, yazi);
+            GUI.Label(new Rect(nereden != null ? 315 : 450, i * sy + 8, nereden != null ? 185 : 220, 26), sag, soluk);
+            if (nereden != null) GUI.Label(new Rect(505, i * sy + 7, 160, 26), DolulukTahmini(nereden, m.Kod), yazi);
         }
         GUI.EndScrollView();
     }

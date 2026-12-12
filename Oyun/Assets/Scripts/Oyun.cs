@@ -361,7 +361,7 @@ public partial class Oyun : MonoBehaviour
             odak = new Vector3(0, 5, -130); yaw = 160; pitch = 24; uzaklik = 600; yield return Al("maks_3_uydu");
             odak = new Vector3(60, 8, 60); yaw = 35; pitch = 16; uzaklik = 210; yield return Al("maks_4_terminal");
             odak = new Vector3(0, 0, -300); yaw = 15; pitch = 48; uzaklik = 1000; yield return Al("maks_10_pistler");
-            odak = new Vector3(-495, 6, 30); yaw = 35; pitch = 16; uzaklik = 190; yield return Al("maks_11_kargo");
+            odak = new Vector3(-495, 6, 30); yaw = 35; pitch = 16; uzaklik = 190; yield return Al("maks_11_kargo");
             odak = new Vector3(-30, 8, 66); yaw = 8; pitch = 9; uzaklik = 230; yield return Al("maks_8_hava_cephe");
             odak = new Vector3(120, 10, 70); yaw = -35; pitch = 20; uzaklik = 150; yield return Al("maks_9_cephe_yakin");
             odak = new Vector3(215, 30, 190); yaw = 180; pitch = 6; uzaklik = 170; yield return Al("maks_6_kule");
@@ -410,6 +410,26 @@ public partial class Oyun : MonoBehaviour
         for (int i = 0; i < 35; i++) Sirket.Gun();
         Debug.Log($"TEST 35gun nakit={Sirket.Para(S.nakit)} haftaKar={Sirket.Para(S.haftalar.Last().kar)} " + string.Join(" ", S.hatlar.Select(h => $"{h.b}:kar={Sirket.Para(h.sonKar)},doluluk={h.sonLf:0.00}")));
         yeniRota = false; acikHat = 0;
+        {
+            foreach (var h in S.hatlar)
+            {
+                string satir = "";
+                for (int m = 0; m < 3; m++)
+                {
+                    double e0 = h.eko, b0 = h.bus; h.oto = m; bool tutar = Sirket.OtoFiyat(h); var t = Sirket.Hesapla(h);
+                    satir += $" mod{m}:eko={h.eko} bus={h.bus} doluluk={t.doluluk:0.00} kar={t.kar / 1e3:0}B tutar={tutar}";
+                    h.eko = e0; h.bus = b0; h.oto = 0;
+                }
+                Debug.Log($"TEST fiyat {h.a}-{h.b}{satir}");
+            }
+            var sw = System.Diagnostics.Stopwatch.StartNew(); foreach (var h in S.hatlar) { double e0 = h.eko, b0 = h.bus; h.oto = 1; Sirket.OtoFiyat(h); h.oto = 0; h.eko = e0; h.bus = b0; } sw.Stop();
+            int kayit0 = S.rekabet.Count;
+            yeniRota = true; plan.nereye = null; panel = 0; SeciciAc(0); yield return Al("04c_secici_doluluk");
+            Debug.Log($"TEST fiyat-sure ms={sw.Elapsed.TotalMilliseconds:0} rotaSayisi={S.hatlar.Count} rekabetBuyume={S.rekabet.Count - kayit0}");
+            secici = false; plan.nereye = "CDG"; plan.ucak = 0; plan.sefer = 0; PlanFiyat(); plan.oto = 1; var bp = S.filo.First(p => p.rota != 0); int br = bp.rota, bs = bp.sefer; bp.rota = 0; yield return Al("04d_planla_oto"); bp.rota = br; bp.sefer = bs;
+            plan.nereye = null; yeniRota = false; plan.oto = 0; S.otoFiyat = 0;
+            S.hatlar[0].oto = 2; acikHat = S.hatlar[0].id; yield return Al("04e_rota_oto"); S.hatlar[0].oto = 0; acikHat = 0;
+        }
         yield return Al("04_rotalar");
         acikHat = S.hatlar[0].id; yield return Al("04b_rota_ayrinti"); acikHat = 0;
         panel = 1; yield return Al("05_filo");
