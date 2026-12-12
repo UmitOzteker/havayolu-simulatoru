@@ -159,7 +159,7 @@ public static partial class Sirket
     public static string HatKodu(string a, string b) => string.CompareOrdinal(a, b) < 0 ? a + "-" + b : b + "-" + a;
     public static double BlokSaat(double d, Tip t) => d / t.Hiz + .6;
     public static int AzamiSefer(double d, Tip t) => Math.Max(0, (int)Math.Floor((t.Genis ? 18 : 20) * 7 / (2 * (BlokSaat(d, t) + (t.Genis ? 1.5 : .8)))));
-    public static double KargoTarife(double km) => Math.Max(.26, .55 - km / 30000.0) * .8;     // $ / ton-km
+    public static double KargoTarife(double km) => Math.Max(.26, .55 - km / 30000.0) * .72;     // $ / ton-km
     public static int BusYer(Tip t) => t.Genis ? 3 : 2;                       // bir business koltuğu kaç ekonomi yeri kaplar
     public static int EnCokBus(Tip t) => t.Pervane ? 0 : (int)(t.Yolcu * .45) / BusYer(t);
     public static int EnCokEko(Tip t, int bus) => t.Yolcu - bus * BusYer(t);

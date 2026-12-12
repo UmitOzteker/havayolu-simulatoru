@@ -143,7 +143,8 @@ public static class Havalimani
             // başlangıçtaki ilk terminal seviyesi ana binanın kendisi
             if (kod == "gates") lv -= 1;
             if (kod == "pist") { if (s != null) PistSantiyesi(kok, s); continue; }
-            for (int n = 1; n <= lv && kod != "gates" && kod != "uydu" && kod != "uydu2"; n++) Bina(kok, kod, ad, TesisYeri(kod, n));     // kapı kanatları terminal modelinin parçası
+            for (int n = 1; n <= lv && kod != "gates" && kod != "uydu" && kod != "uydu2" && (kod != "cargo" || n == 1); n++) Bina(kok, kod, ad, TesisYeri(kod, n));
+            if (kod == "cargo" && lv > 0) KargoApron(kok, lv);     // kapı kanatları terminal modelinin parçası
             if (s != null) Santiye(kok, kod, ad, TesisYeri(kod, kod == "gates" ? s.seviye - 1 : s.seviye), s);
         }
     }
@@ -163,6 +164,23 @@ public static class Havalimani
         for (int k = 0; k < 6; k++) HazirArac(kok, k % 2 == 0 ? "temizlik" : "bagaj", new Vector3(Mathf.Repeat(x + 60 + k * 70, 720) - 360, 0, pz + (k % 2 == 0 ? 12 : -12)), 90);
         for (float cx = -380; cx <= 380; cx += 20) Yapi.Kutu(kok, new Vector3(cx, .8f, pz + 20), new Vector3(1, 1.6f, 1), Yapi.Mat("#e07b24", .3f));
         Yapi.Yazi(kok, new Vector3(0, 14, pz), Quaternion.identity, "PİST " + (s.seviye + 1) + " İNŞAATI %" + Mathf.RoundToInt(u * 100), 4, new Color(1f, .8f, .3f));
+    }
+
+    // kargo terminalinin batısında kargo uçaklarının beklediği apron (seviye başına bir uçak)
+    static void KargoApron(Transform kok, int lv)
+    {
+        Yapi.Kutu(kok, new Vector3(-500, .03f, 26), new Vector3(120, .1f, 110), Yapi.Mat("#8d9297", .1f));
+        Yapi.Yazi(kok, new Vector3(-500, .2f, -22), Quaternion.Euler(90, 0, 0), "KARGO APRONU", 5, new Color(1f, .8f, .3f));
+        string[] kod = { "B76F", "A33F" }, marka = { "FedEx", "UPS" }; float[] x = { -525, -462 };
+        for (int i = 0; i < Mathf.Min(lv, 2); i++)
+        {
+            var u = Ucak.Olustur(kok, Tip.Bul[kod[i]], 0, Markalar.Boya(marka[i]), "KA" + i);
+            Ucak.hepsi.Remove(u); u.enabled = false;
+            u.transform.localScale = Vector3.one;
+            u.transform.localPosition = new Vector3(x[i], 0, 18);
+            u.transform.localRotation = Quaternion.identity;
+            HazirArac(kok, "tanker", new Vector3(x[i] + 14, 0, 40), 90);
+        }
     }
 
     static void Bina(Transform kok, string kod, string ad, Vector3 p)
@@ -457,6 +475,7 @@ public static class Havalimani
         {
             Vector3 p = new Vector3(R(-700, 700), 0, R(-1000, 480));
             if (Mathf.Abs(p.x) < 470 && p.z > PistKonum(PistSayisi - 1) - 130 && p.z < 210) continue;
+            if (p.x < -430 && p.x > -590 && p.z > -50 && p.z < 110) continue;       // kargo apronu
             var g = Model(kok, "agac" + rnd.Next(3), p);
             g.localScale = Vector3.one * R(1, 2f);
             g.localRotation = Quaternion.Euler(0, R(0, 360), 0);

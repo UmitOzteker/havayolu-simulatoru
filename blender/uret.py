@@ -521,6 +521,10 @@ def ucak(t):
         if not t["genis"] and not t["pervane"] and L > 30:
             for z in (z0 - cr * .32, z0 - cr * .32 - 1):
                 y.yama(m, "Metal", s, 1.012, (z, 64), (z, 92), (z + .55, 92), (z + .55, 64), 1, 6)
+        if t["kargo"] and b["kambur"]:                                      # 747F: yukarı açılan burun kapısının çizgileri
+            zn = h - burunL * .62
+            y.yama(m, "Koyu", s, 1.03, (zn - .12, 12), (zn - .12, 112), (zn + .12, 112), (zn + .12, 12), 1, 14)
+            y.yama(m, "Koyu", s, 1.03, (zn, 111), (zn, 113.5), (h - burunL * .08, 113.5), (h - burunL * .08, 111), 14, 1)
         if t["kargo"] and s == -1:                                         # ana güverte kargo kapısı
             zk = h - L * .27
             y.yama(m, "Metal", s, 1.012, (zk - 2.0, 40), (zk - 2.0, 104), (zk + 2.0, 104), (zk + 2.0, 40), 3, 10)
